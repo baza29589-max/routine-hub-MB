@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Routine Hub" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Routine &amp; Piano Hub</title>
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Routine%20%26%20Piano%20Hub%22%2C%22short_name%22%3A%22Routine%20Hub%22%2C%22display%22%3A%22standalone%22%2C%22start_url%22%3A%22.%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "sans-serif"] },
+          colors: {
+            cream: "#FAF8F5",
+            sage: { DEFAULT: "#2D6A4F", light: "#EAF4EE", dark: "#1F4E3A" },
+            terracotta: { DEFAULT: "#C86D51", light: "#FDF1EC" },
+            lowcarb: { DEFAULT: "#4C5FD5", light: "#EEF0FC" },
+            freemeal: { DEFAULT: "#7C4D9E", light: "#F5EFFA" },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      min-height: 100dvh;
+      width: 100%;
+    }
+    svg { pointer-events: none; }
+    button, [data-action] { touch-action: manipulation; }
+    .tap-pulse { animation: tapPulse 0.18s ease-out; }
+    @keyframes tapPulse {
+      0% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .safe-top { padding-top: calc(0.55rem + var(--sat)); }
+    .safe-bottom { padding-bottom: calc(0.5rem + var(--sab)); }
+    .bottom-pad { padding-bottom: calc(6.5rem + var(--sab)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ring-progress {
+      transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .fade-in { animation: fadeIn 0.16s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-dvh w-full flex flex-col selection:bg-emerald-500/30">
+
+  <!-- ===================================================================== -->
+  <!-- HEADER ANONIMO + CONTROLLI + CALENDARIO SETTIMANALE ESPANDIBILE      -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 w-full bg-slate-900/95 backdrop-blur-md border-b border-slate-800/90 safe-top">
+    <div class="w-full max-w-none px-2.5 sm:px-5 pb-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black shadow-md shrink-0">
+          ⚡
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">Routine &amp; Piano Hub</h1>
+          <p class="text-[11px] text-slate-400 truncate">Allenamento 40' · Corsa · Piano Ciclizzato</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="inline-flex bg-slate-950 p-0.5 rounded-xl border border-slate-800">
+          <button type="button" data-action="set-portions" data-val="1" id="btn-p1" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all">1x</button>
+          <button type="button" data-action="set-portions" data-val="2" id="btn-p2" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all">2x</button>
+        </div>
+
+        <button type="button" data-action="toggle-calendar" id="btn-cal" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border bg-slate-800 border-slate-700 text-slate-200">
+          📅 Settimana
+        </button>
+
+        <button type="button" data-action="toggle-sound" id="btn-sound" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-800 border-emerald-500/50 text-emerald-400">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <button type="button" data-action="toggle-voice" id="btn-voice" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-800 border-slate-700 text-slate-400">
+          🗣️
+        </button>
+
+        <button type="button" data-action="toggle-wakelock" id="btn-wakelock" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-800 border-emerald-500/50 text-emerald-400 flex items-center gap-1">
+          <span id="wl-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="wl-lbl" class="text-[11px]">Schermo</span>
+        </button>
+
+        <button type="button" data-action="toggle-fullscreen" id="btn-fullscreen" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+          ⛶ Full
+        </button>
+
+        <button type="button" data-action="toggle-safari-guide" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+          📱 Safari
+        </button>
+      </div>
+    </div>
+
+    <!-- Calendario Settimanale Espandibile -->
+    <div id="calendar-panel" class="hidden border-t border-slate-800 bg-slate-950/95">
+      <div class="w-full px-2.5 sm:px-5 py-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Calendario Settimanale (Mattina 40' + 2 Corse Serali)</p>
+          <button type="button" data-action="toggle-calendar" class="text-xs text-slate-400 hover:text-white font-bold">✕</button>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Banner Safari iPhone -->
+    <div id="safari-guide-panel" class="hidden border-t border-slate-800 bg-slate-950/95">
+      <div class="w-full px-3 sm:px-5 py-3 text-xs text-slate-300 space-y-1">
+        <div class="flex items-center justify-between">
+          <p class="font-extrabold text-cyan-300">Schermo pieno su cellulare (Drive vs Browser)</p>
+          <button type="button" data-action="toggle-safari-guide" class="text-slate-400 font-bold">✕</button>
+        </div>
+        <p>Se il collegamento da <strong>Google Drive</strong> mostra barre o cornici, usa il tasto <strong>⛶ Full</strong> oppure apri il file direttamente in <strong>Chrome/Safari</strong> e aggiungi alla Home.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENUTO PRINCIPALE                                                  -->
+  <!-- ===================================================================== -->
+  <main id="app-main" class="flex-1 w-full px-2.5 sm:px-5 py-3.5 bottom-pad space-y-3.5">
+
+    <!-- ================= TAB 1: TIMER ================= -->
+    <section id="view-timer" class="app-view fade-in space-y-4">
+      <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+        <button type="button" data-action="set-timer-mode" data-mode="morning" id="btn-mode-morning"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-emerald-500 text-slate-950">
+          ☀️ Mattina (40')
+        </button>
+        <button type="button" data-action="set-timer-mode" data-mode="running" id="btn-mode-running"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-300 hover:bg-slate-800">
+          🏃 Corsa Serale (4 sett.)
+        </button>
+      </div>
+
+      <!-- Barra Coach Vocale -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-bold text-slate-400 uppercase text-[10px]">Coach:</span>
+          <div class="inline-flex bg-slate-950 p-0.5 rounded-xl border border-slate-800">
+            <button type="button" data-action="set-coach-style" data-style="active" id="btn-coach-active" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-slate-950">Attivo</button>
+            <button type="button" data-action="set-coach-style" data-style="essential" id="btn-coach-essential" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400">Essenziale</button>
+          </div>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">Annunci fase, RPE, -10s, metà &amp; check-in 5'</span>
+        </div>
+        <button type="button" data-action="test-voice" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 text-cyan-300 font-bold text-[11px]">
+          🎧 Testa Voce
+        </button>
+        <button type="button" data-action="toggle-music-mix" id="btn-music-mix" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-[11px]">
+          🎵 Mix Spotify: ON
+        </button>
+      </div>
+
+      <!-- Preset Mattina (A, B, C1, C2, D, E) -->
+      <div id="morning-controls" class="space-y-2.5">
+        <div id="morning-preset-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-2.5">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="chk-full-morning" class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
+            <span class="text-xs sm:text-sm font-bold text-slate-100">40' completi (+7' Riscaldamento &amp; +7' Defaticamento)</span>
+          </label>
+          <span id="morning-total-badge" class="text-xs font-extrabold text-emerald-400 tabular-nums bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 self-start sm:self-auto">26:00</span>
+        </div>
+      </div>
+
+      <!-- Preset Corsa Serale -->
+      <div id="running-controls" class="hidden space-y-2.5">
+        <div id="running-weeks-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        <div id="running-sessions-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-2.5 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="chk-run-gradual" class="w-4 h-4 accent-cyan-500 rounded cursor-pointer" />
+            <span class="font-bold text-slate-200">Variante Graduale (Martedì corsa/camminata)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="chk-run-extra" class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
+            <span class="font-bold text-slate-200">+3' Camminata avvio &amp; +5' Stretching finale</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Quadrante Cronometro + Timeline -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div id="timer-card" class="lg:col-span-8 rounded-3xl bg-slate-900 border-2 border-emerald-500/60 p-4 sm:p-6 shadow-2xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="phase-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                <span id="phase-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="phase-label">PREPARATI</span>
+              </span>
+              <span id="rpe-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Avvio</span>
+            </div>
+            <span id="round-info" class="text-xs font-bold text-slate-300 bg-slate-800 px-3 py-1 rounded-full tabular-nums">Avvio</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div class="md:col-span-5 flex justify-center">
+              <div class="relative w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center">
+                <svg class="w-full h-full" viewBox="0 0 220 220">
+                  <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(30,41,59,0.9)" stroke-width="13" />
+                  <circle id="progress-ring" class="ring-progress" cx="110" cy="110" r="96" fill="none"
+                    stroke="#f59e0b" stroke-width="13" stroke-linecap="round"
+                    stroke-dasharray="603.1858" stroke-dashoffset="0" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                  <span id="timer-display" class="text-5xl sm:text-6xl font-black tabular-nums text-white leading-none">00:10</span>
+                  <span id="phase-sublabel" class="mt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pronti</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-7 space-y-3 text-center md:text-left">
+              <div>
+                <p id="workout-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Scheda attiva</p>
+                <h2 id="exercise-title" class="text-2xl sm:text-3xl font-black text-white leading-tight">Posizionati sul tappetino</h2>
+                <p id="exercise-note" class="mt-1 text-xs sm:text-sm text-slate-300">Controlla il respiro: si parte tra pochi secondi.</p>
+              </div>
+
+              <div id="cue-box" class="hidden rounded-2xl bg-slate-950/90 border border-cyan-500/35 p-3 text-left space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="cue-title" class="text-[11px] font-extrabold uppercase text-cyan-300">💡 Promemoria</span>
+                  <button type="button" data-action="open-ex-modal" data-id="" id="btn-cue-modal" class="px-2 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-200 text-[11px] font-bold border border-cyan-500/40">📖 Scheda</button>
+                </div>
+                <p id="cue-text" class="text-xs text-slate-200"></p>
+                <p id="cue-variant" class="hidden text-[11px] text-emerald-300 font-semibold"></p>
+              </div>
+
+              <div id="emom-box" class="hidden">
+                <button type="button" data-action="emom-done" class="w-full py-3 px-4 rounded-2xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
+                  ✅ Ripetizioni completate — Recupero
+                </button>
+              </div>
+
+              <div class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2 text-left">
+                <div class="min-w-0">
+                  <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Prossimo</span>
+                  <p id="next-name" class="text-xs sm:text-sm font-bold text-slate-100 truncate">—</p>
+                </div>
+                <span id="next-dur" class="text-xs font-bold text-slate-300 tabular-nums bg-slate-800 px-2.5 py-1 rounded-lg shrink-0">00:00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between text-xs text-slate-400 font-semibold">
+              <span id="step-counter" class="tabular-nums">Fase 1 / 1</span>
+              <span>Rimanente: <strong id="total-remaining" class="text-white tabular-nums">00:00</strong></span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div id="total-bar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button type="button" data-action="prev-step" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">⏮</button>
+            <button type="button" data-action="adjust-time" data-delta="-10" class="px-3 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-extrabold tabular-nums">-10s</button>
+            <button type="button" data-action="toggle-play" id="btn-play" class="flex-1 sm:flex-none sm:min-w-[180px] px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg flex items-center justify-center gap-2">
+              <span id="play-icon">▶</span>
+              <span id="play-text">AVVIA</span>
+            </button>
+            <button type="button" data-action="adjust-time" data-delta="10" class="px-3 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-extrabold tabular-nums">+10s</button>
+            <button type="button" data-action="next-step" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">⏭</button>
+            <button type="button" data-action="reset-timer" class="px-3.5 py-3.5 rounded-2xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 text-xs font-bold">↺ Reset</button>
+          </div>
+        </div>
+
+        <aside class="lg:col-span-4 rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Timeline sessione</h3>
+              <p class="text-[11px] text-slate-400">Tocca per saltare · ℹ️ per tecnica</p>
+            </div>
+            <button type="button" data-action="go-guide-active" class="px-2.5 py-1 rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 text-[11px] font-bold">📖 Guida</button>
+          </div>
+          <div id="timeline-list" class="max-h-80 lg:max-h-[460px] overflow-y-auto p-2.5 space-y-1.5"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: GUIDA ESERCIZI ================= -->
+    <section id="view-guide" class="app-view hidden fade-in space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 class="text-lg font-black text-white">📖 Enciclopedia Esercizi</h2>
+            <p class="text-xs text-slate-400">SVG, passi, respiro, errori, varianti zero salti e lettura vocale.</p>
+          </div>
+          <input id="guide-search" type="text" placeholder="Cerca esercizio o muscolo..."
+            class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div id="guide-filters" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div id="guide-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ================= TAB 3: DIETA ================= -->
+    <section id="view-diet" class="app-view hidden fade-in space-y-4">
+      <div class="bg-white text-stone-900 rounded-3xl border border-stone-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-stone-900">🥗 Piano Ciclizzato — Ottobre 2026</h2>
+            <p class="text-xs text-stone-500">Porzioni: <strong class="portion-label text-sage">1x</strong> · 3 cene Low Carb · Idratazione &amp; tisane</p>
+          </div>
+          <button type="button" data-action="reset-diet" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-terracotta-light text-stone-700 hover:text-terracotta text-xs font-bold border border-stone-200">
+            ↺ Ripristina Base
+          </button>
+        </div>
+        <div id="diet-freq-pills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div id="diet-day-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <div class="inline-flex bg-white p-1 rounded-xl border border-stone-200 self-start sm:self-auto">
+          <button type="button" data-action="set-diet-view" data-mode="day" id="btn-diet-day" class="px-3 py-1 rounded-lg text-xs font-bold bg-sage text-white">Giorno</button>
+          <button type="button" data-action="set-diet-view" data-mode="all" id="btn-diet-all" class="px-3 py-1 rounded-lg text-xs font-bold text-stone-600">7 Giorni</button>
+        </div>
+      </div>
+
+      <div id="diet-days-content" class="space-y-4"></div>
+    </section>
+
+    <!-- ================= TAB 4: RICETTE & SPESA ================= -->
+    <section id="view-recipes" class="app-view hidden fade-in space-y-4">
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+        <button type="button" data-action="set-rs-sub" data-sub="recipes" id="btn-rs-recipes" class="py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-slate-950">📖 Ricettario (21)</button>
+        <button type="button" data-action="set-rs-sub" data-sub="builder" id="btn-rs-builder" class="py-2 rounded-xl text-xs font-extrabold text-slate-300">🧩 Componi Pasto</button>
+        <button type="button" data-action="set-rs-sub" data-sub="shopping" id="btn-rs-shopping" class="py-2 rounded-xl text-xs font-extrabold text-slate-300">🛒 Lista Spesa</button>
+      </div>
+
+      <div id="rs-panel-recipes" class="space-y-4">
+        <div class="bg-white text-stone-900 rounded-2xl border border-stone-200 p-4 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-extrabold">21 Ricette (<span class="portion-label text-sage">1x</span>)</h3>
+            <input id="recipe-search" type="text" placeholder="Cerca ricetta o ingrediente..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl bg-cream border border-stone-200 text-xs sm:text-sm" />
+          </div>
+          <div id="recipe-cat-filters" class="flex flex-wrap gap-1.5"></div>
+          <div id="recipe-prot-filters" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <div id="rs-panel-builder" class="hidden bg-white text-stone-900 rounded-2xl border border-stone-200 p-4 space-y-4">
+        <div id="builder-type-tabs" class="flex flex-wrap gap-1.5"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div id="builder-options" class="lg:col-span-7 space-y-3"></div>
+          <div class="lg:col-span-5 bg-cream rounded-2xl border border-stone-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase text-sage">Riepilogo Pasto</span>
+              <span id="builder-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage-light text-sage">Pranzo</span>
+            </div>
+            <div id="builder-summary" class="text-xs sm:text-sm text-stone-700 space-y-1.5"></div>
+            <div class="pt-2 border-t border-stone-200 flex gap-2">
+              <select id="builder-target-day" class="flex-1 rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold">
+                <option value="0">Lunedì</option><option value="1">Martedì</option><option value="2">Mercoledì</option>
+                <option value="3">Giovedì</option><option value="4">Venerdì</option><option value="5">Sabato</option><option value="6">Domenica</option>
+              </select>
+              <button type="button" data-action="save-built-meal" class="px-3.5 py-2 rounded-xl bg-sage text-white text-xs font-bold">📌 Inserisci nel piano</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="rs-panel-shopping" class="hidden space-y-3">
+        <div class="bg-white text-stone-900 rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold">🛒 Lista della Spesa (<span class="portion-label text-sage">1x</span>)</h3>
+            <p class="text-xs text-stone-500">Aggregata per reparto dai 7 giorni.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-action="copy-shopping" class="px-3.5 py-2 rounded-xl bg-sage text-white text-xs font-bold">📋 Copia WhatsApp</button>
+            <button type="button" data-action="clear-shopping" class="px-3 py-2 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold border border-stone-200">🔄 Azzera</button>
+          </div>
+        </div>
+        <form id="manual-shop-form" class="bg-white text-stone-900 rounded-2xl border border-stone-200 p-3 flex flex-col sm:flex-row gap-2">
+          <input id="manual-shop-name" type="text" required placeholder="Aggiungi voce extra..." class="flex-1 px-3 py-2 rounded-xl bg-cream border border-stone-200 text-xs sm:text-sm" />
+          <select id="manual-shop-dept" class="px-3 py-2 rounded-xl bg-cream border border-stone-200 text-xs font-semibold">
+            <option value="Ortofrutta">🥦 Ortofrutta</option>
+            <option value="Pesce & Carne">🐟 Pesce &amp; Carne</option>
+            <option value="Latticini senza lattosio & Uova">🥛 Latticini &amp; Uova</option>
+            <option value="Cereali, Pane & Legumi">🌾 Cereali &amp; Legumi</option>
+            <option value="Dispensa, Frutta Secca & Semi">🫒 Dispensa &amp; Semi</option>
+          </select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-terracotta text-white text-xs font-bold">+ Aggiungi</button>
+        </form>
+        <div id="shopping-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: CHECKLIST ================= -->
+    <section id="view-checklist" class="app-view hidden fade-in space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-black text-white">✅ Checklist Settimanale (40' + Corse)</h2>
+            <p class="text-xs text-slate-400">Spunta gli allenamenti giornalieri.</p>
+          </div>
+          <span id="week-chk-counter" class="text-xs font-extrabold text-emerald-400 tabular-nums">0 / 9</span>
+        </div>
+        <div id="week-checklist-list" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-black text-white">🏃 Progressione Corsa — 8 Uscite</h2>
+            <p class="text-xs text-slate-400">Sincronizzata con il Coach Vocale Corsa Serale.</p>
+          </div>
+          <span id="runs-chk-counter" class="text-xs font-extrabold text-orange-400 tabular-nums">0 / 8</span>
+        </div>
+        <div id="runs-checklist-list" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- BARRA DI STATO / DIAGNOSTICA DISCRETA + NAVIGAZIONE FISSA IN BASSO    -->
+  <!-- ===================================================================== -->
+  <div class="fixed bottom-14 inset-x-0 z-30 pointer-events-none px-3">
+    <div class="max-w-3xl mx-auto flex justify-center">
+      <div id="status-bar" class="pointer-events-auto inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/95 border border-slate-700/90 text-[10px] font-semibold text-slate-300 shadow-lg backdrop-blur-md">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="status-text">Pronto · Ultimo comando: avvio</span>
+      </div>
+    </div>
+  </div>
+
+  <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
+    <div class="max-w-3xl mx-auto grid grid-cols-5 px-1 pt-1.5">
+      <button type="button" data-action="switch-nav" data-nav="timer" class="nav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-bold text-emerald-400">
+        <span class="text-base leading-none">⏱️</span><span class="mt-0.5">Timer</span>
+      </button>
+      <button type="button" data-action="switch-nav" data-nav="guide" class="nav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-bold text-slate-400">
+        <span class="text-base leading-none">📖</span><span class="mt-0.5">Guida</span>
+      </button>
+      <button type="button" data-action="switch-nav" data-nav="diet" class="nav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-bold text-slate-400">
+        <span class="text-base leading-none">🥗</span><span class="mt-0.5">Dieta</span>
+      </button>
+      <button type="button" data-action="switch-nav" data-nav="recipes" class="nav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-bold text-slate-400">
+        <span class="text-base leading-none">🛒</span><span class="mt-0.5">Ricette &amp; Spesa</span>
+      </button>
+      <button type="button" data-action="switch-nav" data-nav="checklist" class="nav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-bold text-slate-400">
+        <span class="text-base leading-none">✅</span><span class="mt-0.5">Checklist</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- MODALI                                                                -->
+  <!-- ===================================================================== -->
+  <div id="ex-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3">
+    <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl">
+      <div id="ex-paused-banner" class="hidden px-4 py-2 bg-amber-500/20 border-b border-amber-500/40 text-amber-200 text-xs font-bold">
+        ⏸️ Timer in pausa automatica durante la consultazione.
+      </div>
+      <div class="sticky top-0 bg-slate-900/95 px-5 py-3.5 border-b border-slate-800 flex items-start justify-between gap-2">
+        <div>
+          <h3 id="ex-modal-title" class="text-lg font-black text-white">Esercizio</h3>
+          <p id="ex-modal-muscles" class="text-xs text-slate-400"></p>
+        </div>
+        <button type="button" data-action="close-ex-modal" data-resume="0" class="px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <div class="flex items-center gap-4 bg-slate-950 rounded-2xl p-3.5 border border-slate-800">
+          <div id="ex-modal-svg" class="shrink-0"></div>
+          <div class="space-y-2">
+            <p id="ex-modal-cue" class="font-bold text-cyan-300"></p>
+            <button type="button" data-action="speak-ex-modal" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-extrabold">🔊 Ascolta</button>
+          </div>
+        </div>
+        <div><h4 class="text-xs font-extrabold uppercase text-emerald-400 mb-1">Passi</h4><ol id="ex-modal-steps" class="list-decimal list-inside space-y-1 text-slate-200"></ol></div>
+        <div><h4 class="text-xs font-extrabold uppercase text-sky-400 mb-1">Respiro &amp; Postura</h4><p id="ex-modal-breath" class="text-slate-200"></p></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3"><h4 class="text-xs font-extrabold text-rose-300 mb-1">⚠️ Errore</h4><p id="ex-modal-mistake" class="text-rose-100 text-xs"></p></div>
+          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-3"><h4 class="text-xs font-extrabold text-emerald-300 mb-1">✅ Zero salti / Variante</h4><p id="ex-modal-variant" class="text-emerald-100 text-xs"></p></div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btn-ex-resume" data-action="close-ex-modal" data-resume="1" class="hidden flex-1 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold">▶ Chiudi e riprendi</button>
+          <button type="button" data-action="close-ex-modal" data-resume="0" class="flex-1 py-3 rounded-2xl bg-slate-800 text-slate-200 font-bold border border-slate-700">Chiudi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="rec-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl bg-white text-stone-900 shadow-2xl">
+      <div class="sticky top-0 bg-white px-5 py-3.5 border-b border-stone-200 flex items-start justify-between gap-2">
+        <h3 id="rec-modal-title" class="text-base font-extrabold">Ricetta</h3>
+        <button type="button" data-action="close-rec-modal" class="px-2.5 py-1 rounded-xl bg-stone-100 font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <div class="bg-cream rounded-2xl p-3.5 border border-stone-200">
+          <h4 class="text-xs font-extrabold uppercase text-sage mb-1.5">Ingredienti (<span class="portion-label">1x</span>)</h4>
+          <ul id="rec-modal-ing" class="space-y-1 text-stone-700"></ul>
+        </div>
+        <div><h4 class="text-xs font-extrabold uppercase text-stone-500 mb-1.5">Procedimento</h4><ol id="rec-modal-steps" class="list-decimal list-inside space-y-1.5 text-stone-700"></ol></div>
+        <div class="pt-2 border-t border-stone-200 flex flex-wrap gap-2">
+          <select id="rec-assign-day" class="flex-1 rounded-xl border border-stone-300 px-2.5 py-2 text-xs font-semibold">
+            <option value="0">Lunedì</option><option value="1">Martedì</option><option value="2">Mercoledì</option>
+            <option value="3">Giovedì</option><option value="4">Venerdì</option><option value="5">Sabato</option><option value="6">Domenica</option>
+          </select>
+          <select id="rec-assign-slot" class="rounded-xl border border-stone-300 px-2.5 py-2 text-xs font-semibold">
+            <option value="breakfast">Colazione</option><option value="lunch">Pranzo</option><option value="dinner">Cena</option>
+          </select>
+          <button type="button" data-action="assign-rec-modal" class="px-4 py-2 rounded-xl bg-sage text-white text-xs font-bold">Inserisci nel piano</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="swap-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col rounded-3xl bg-white text-stone-900 shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between">
+        <h3 id="swap-modal-title" class="text-base font-extrabold">Cambia Pasto</h3>
+        <button type="button" data-action="close-swap-modal" class="px-2.5 py-1 rounded-xl bg-stone-100 font-bold">✕</button>
+      </div>
+      <div id="swap-modal-list" class="p-4 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -------------------- 1. STORAGE, AUDIO, VOCE, WAKELOCK -------------------- */
+      const mem = {};
+      const STORAGE_KEY = "routine_piano_hub_v2";
+      function safeGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return mem[k] || null; } }
+      function safeSet(k, v) { mem[k] = v; try { window.localStorage.setItem(k, v); } catch (e) {} }
+
+      let audioCtx = null;
+      let keepAliveTimer = null;
+      function getCtx() {
+        try {
+          if (!audioCtx) {
+            const C = window.AudioContext || window.webkitAudioContext;
+            if (C) audioCtx = new C();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+          return audioCtx;
+        } catch (e) { return null; }
+      }
+      function startMusicKeepAlive() {
+        if (!state.musicMix || keepAliveTimer) return;
+        keepAliveTimer = setInterval(function () {
+          if (!state.running || !state.musicMix) return;
+          try {
+            const ctx = getCtx();
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            gain.gain.value = 0.0001;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.08);
+          } catch (e) {}
+        }, 20000);
+      }
+      function stopMusicKeepAlive() {
+        if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
+      }
+      function beep(freq, dur, type, delay) {
+        if (!state.sound) return;
+        try {
+          const ctx = getCtx();
+          if (!ctx) return;
+          const t = ctx.currentTime + (delay || 0);
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(state.musicMix ? 0.14 : 0.22, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
+      function speak(txt, force) {
+        if (!state.voice && !force) return;
+        try {
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(txt);
+            u.lang = "it-IT";
+            u.rate = state.musicMix ? 1.08 : 1.03;
+            u.volume = 1.0;
+            window.speechSynthesis.speak(u);
+          }
+        } catch (e) {}
+      }
+      function stopSpeak() { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {} }
+
+      function setStatus(label) {
+        const el = document.getElementById("status-text");
+        if (!el) return;
+        const t = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        el.textContent = "Attivo · " + label + " (" + t + ")";
+      }
+
+      function scaleText(txt, m) {
+        if (!txt || m === 1) return txt;
+        return txt.replace(/(\d+(?:[.,]\d+)?)(\s*(?:g|gr|mL|ml|cucchiai|cucchiaio|vasetto|vasetti|fette|uova|noci|mandorle|nocciole|gallette|frutto|mela|spremuta|avocado))/gi, function (_, n, u) {
+          const val = parseFloat(n.replace(",", ".")) * m;
+          return (Number.isInteger(val) ? val : val.toFixed(1).replace(".", ",")) + u;
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      const BUILDER_CARBS = [
+        { label: "80 g Pasta/Cereali", short: "Pasta/Cereali", item: { n: "Pasta o cereali integrali", q: 80, u: "g", d: "Cereali, Pane & Legumi" } },
+        { label: "70 g Riso/Venere", short: "Riso/Venere", item: { n: "Riso o riso venere", q: 70, u: "g", d: "Cereali, Pane & Legumi" } },
+        { label: "230 g Patate", short: "Patate", item: { n: "Patate", q: 230, u: "g", d: "Ortofrutta" } },
+        { label: "90 g Pane integrale", short: "Pane integrale", item: { n: "Pane integrale", q: 90, u: "g", d: "Cereali, Pane & Legumi" } },
+      ];
+      const BUILDER_PROTS = [
+        { label: "120 g Carne bianca", short: "Carne bianca", prot: "carne_bianca", item: { n: "Pollo o tacchino", q: 120, u: "g", d: "Pesce & Carne" } },
+        { label: "150 g Pesce", short: "Pesce", prot: "pesce", item: { n: "Pesce fresco", q: 150, u: "g", d: "Pesce & Carne" } },
+        { label: "2 Uova", short: "Uova", prot: "uova", item: { n: "Uova", q: 2, u: "pz", d: "Latticini senza lattosio & Uova" } },
+        { label: "110 g Formaggio s/l", short: "Formaggio s/l", prot: "formaggio", item: { n: "Formaggio senza lattosio", q: 110, u: "g", d: "Latticini senza lattosio & Uova" } },
+        { label: "120 g Legumi/Tofu", short: "Legumi/Tofu", prot: "legumi", item: { n: "Legumi cotti o tofu", q: 120, u: "g", d: "Cereali, Pane & Legumi" } },
+        { label: "PASTO LIBERO", short: "PASTO LIBERO", prot: "libero", item: null },
+      ];
+
+      /* -------------------- 2. DATABASE ESERCIZI -------------------- */
+      function svgPose(pose) {
+        const map = {
+          squat: "<circle cx='52' cy='20' r='7' fill='currentColor' stroke='none'/><path d='M52 28 L44 50 L62 56 L58 78 M44 50 L36 62 L44 78'/>",
+          pushup: "<circle cx='88' cy='36' r='6' fill='currentColor' stroke='none'/><path d='M82 40 L34 62 L24 72 M76 44 L76 72'/>",
+          lunge: "<circle cx='58' cy='18' r='7' fill='currentColor' stroke='none'/><path d='M58 26 L58 48 L76 52 L76 76 M58 48 L38 62 L26 76'/>",
+          plank: "<circle cx='90' cy='46' r='6' fill='currentColor' stroke='none'/><path d='M84 48 L30 56 L22 72 M80 50 L76 72'/>",
+          bridge: "<circle cx='26' cy='64' r='6' fill='currentColor' stroke='none'/><path d='M32 66 L62 42 L84 48 L86 72'/>",
+          jump: "<circle cx='60' cy='16' r='7' fill='currentColor' stroke='none'/><path d='M60 24 L60 50 M60 30 L34 16 M60 30 L86 16 M60 50 L40 76 M60 50 L80 76'/>",
+          core: "<circle cx='30' cy='52' r='6' fill='currentColor' stroke='none'/><path d='M36 56 L58 64 L82 46'/>",
+          mobility: "<circle cx='82' cy='38' r='6' fill='currentColor' stroke='none'/><path d='M76 42 Q56 28 38 46 L38 72'/>",
+        };
+        return "<svg viewBox='0 0 120 90' class='w-20 h-16 text-cyan-400' fill='none' stroke='currentColor' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'>" + (map[pose] || map.squat) + "</svg>";
+      }
+
+      const EX_DB = {
+        squat: { id: "squat", name: "Squat a corpo libero", cat: "Gambe", pose: "squat", muscles: "Quadricipiti, glutei, core", presets: ["schedaA", "schedaC2"], cue: "Peso sui talloni, petto aperto e ginocchia in linea.", steps: ["Piedi poco più larghi delle spalle.", "Bacino indietro e in basso fino a cosce parallele.", "Spingi sui talloni contraendo i glutei."], breath: "Inspira scendendo, espira risalendo.", mistake: "Ginocchia che chiudono verso l'interno.", variant: "Box Squat su sedia." },
+        pushup: { id: "pushup", name: "Push-up", cat: "Parte Alta & Core", pose: "pushup", muscles: "Pettorali, tricipiti, spalle", presets: ["schedaA", "schedaC2", "schedaE"], cue: "Corpo in linea, gomiti a 45°.", steps: ["Mani sotto/poco più larghe delle spalle.", "Scendi controllato col petto vicino a terra.", "Spingi estendendo i gomiti."], breath: "Inspira giù, espira su.", mistake: "Bacino che cade o si inarca.", variant: "Sulle ginocchia o rialzo." },
+        pushup_lenti: { id: "pushup_lenti", name: "Push-up discesa lenta (3s)", cat: "Parte Alta & Core", pose: "pushup", muscles: "Pettorali, controllo eccentrico", presets: ["schedaC1"], cue: "3 secondi a scendere, 1 secondo a risalire.", steps: ["Plank alto rigido.", "Conta 3s pieni nella discesa.", "Risali deciso in 1s."], breath: "Inspira nei 3s, espira forte.", mistake: "Lasciarsi cadere alla fine.", variant: "Sulle ginocchia con 3s di discesa." },
+        affondi_indietro: { id: "affondi_indietro", name: "Affondi alternati indietro", cat: "Gambe", pose: "lunge", muscles: "Glutei, quadricipiti", presets: ["schedaA"], cue: "Passo ampio indietro, busto dritto.", steps: ["Passo lungo indietro.", "Scendi a 90° su entrambe le ginocchia.", "Spingi dal tallone anteriore."], breath: "Inspira giù, espira su.", mistake: "Passo troppo corto.", variant: "Appoggio leggero a una sedia." },
+        affondi_laterali: { id: "affondi_laterali", name: "Affondi laterali", cat: "Gambe", pose: "lunge", muscles: "Adduttori, glutei", presets: ["schedaC1"], cue: "Bacino indietro, una gamba piegata e una tesa.", steps: ["Passo ampio laterale.", "Spingi il bacino indietro.", "Torna al centro e alterna."], breath: "Inspira di lato, espira al centro.", mistake: "Staccare il tallone.", variant: "Escursione ridotta." },
+        mountain_climbers: { id: "mountain_climbers", name: "Mountain Climbers", cat: "Gambe", pose: "plank", muscles: "Core, fiato, spalle", presets: ["schedaA", "schedaC2"], cue: "Spalle sopra i polsi, ritmo regolare.", steps: ["Plank alto sulle mani.", "Porta le ginocchia al petto in sequenza."], breath: "Respiro continuo.", mistake: "Bacino troppo alto.", variant: "Zero salti: passi lenti alternati." },
+        ponte_glutei: { id: "ponte_glutei", name: "Ponte glutei", cat: "Gambe", pose: "bridge", muscles: "Glutei, femorali", presets: ["schedaA"], cue: "Spingi dai talloni e tieni 1s in cima.", steps: ["Supino, ginocchia piegate.", "Spingi il bacino in alto.", "Contrai i glutei 1s."], breath: "Espira su, inspira giù.", mistake: "Inarcare la zona lombare.", variant: "Già a basso impatto." },
+        jumping_jacks: { id: "jumping_jacks", name: "Jumping Jacks", cat: "Gambe", pose: "jump", muscles: "Cardio, polpacci, spalle", presets: ["schedaA", "schedaC2"], cue: "Atterraggio morbido sugli avampiedi.", steps: ["Apri gambe e braccia insieme.", "Richiudi con ritmo fluido."], breath: "Ritmo costante.", mistake: "Atterrare rigidi sui talloni.", variant: "Step Jacks (zero salti)." },
+        skip_alto: { id: "skip_alto", name: "Skip alto", cat: "Gambe", pose: "jump", muscles: "Flessori anca, fiato", presets: ["schedaB"], cue: "Ginocchia alte, braccia attive.", steps: ["Corsa sul posto con ginocchia alte.", "Appoggio reattivo sull'avampiede."], breath: "Rapido e controllato.", mistake: "Inclinarsi indietro.", variant: "Marcia veloce zero salti." },
+        squat_punte: { id: "squat_punte", name: "Squat con spinta punte", cat: "Gambe", pose: "squat", muscles: "Quadricipiti, polpacci", presets: ["schedaB"], cue: "Risali veloce sulle punte.", steps: ["Squat fluido.", "Estendi le caviglie salendo sulle punte."], breath: "Espira nella spinta.", mistake: "Perdere l'equilibrio.", variant: "Squat fluido continuo." },
+        burpees: { id: "burpees", name: "Burpees controllati", cat: "Gambe", pose: "pushup", muscles: "Total body, fiato", presets: ["schedaB"], cue: "4 tempi fluidi e plank stabile.", steps: ["Mani a terra, passo o salto in plank.", "Ritorna e risali."], breath: "Espira in plank e risalita.", mistake: "Bacino che cede.", variant: "Zero salti: cammina indietro un piede alla volta." },
+        skater_steps: { id: "skater_steps", name: "Skater Steps", cat: "Gambe", pose: "lunge", muscles: "Glutei medi, equilibrio", presets: ["schedaB"], cue: "Spostamenti laterali ampi e morbidi.", steps: ["Salta/spostati di lato atterrando morbido.", "Alterna subito."], breath: "Espira a ogni spinta.", mistake: "Ginocchio rigido.", variant: "Zero salti: passi laterali ampi." },
+        wall_sit: { id: "wall_sit", name: "Wall Sit", cat: "Gambe", pose: "squat", muscles: "Quadricipiti (tenuta)", presets: ["schedaC1"], cue: "Schiena al muro, ginocchia a 90°.", steps: ["Scivola lungo la parete.", "Mantieni la tenuta con mani libere."], breath: "Lento e regolare.", mistake: "Mani sulle cosce.", variant: "Angolo più alto (110–120°)." },
+        plank_avambracci: { id: "plank_avambracci", name: "Plank avambracci", cat: "Parte Alta & Core", pose: "plank", muscles: "Core, glutei, spalle", presets: ["schedaB", "schedaE"], cue: "Gomiti sotto le spalle, addome attivo.", steps: ["Linea retta testa-talloni.", "Mantieni senza apnea."], breath: "Lento e continuo.", mistake: "Bacino cadente.", variant: "Sulle ginocchia." },
+        bicycle_crunch: { id: "bicycle_crunch", name: "Bicycle Crunch", cat: "Parte Alta & Core", pose: "core", muscles: "Obliqui, retto addome", presets: ["schedaB", "schedaE"], cue: "Lento, ruota il busto non il collo.", steps: ["Spalla verso ginocchio opposto.", "Alterna controllando la lombare."], breath: "Espira a ogni rotazione.", mistake: "Tirare il collo.", variant: "Gambe più alte." },
+        plank_shoulder_taps: { id: "plank_shoulder_taps", name: "Plank Shoulder Taps", cat: "Parte Alta & Core", pose: "plank", muscles: "Core anti-rotazione, spalle", presets: ["schedaB", "schedaE"], cue: "Non far oscillare il bacino.", steps: ["Piedi larghi in plank alto.", "Tocca la spalla opposta."], breath: "Espira al tocco.", mistake: "Dondolare il bacino.", variant: "Sulle ginocchia." },
+        dead_bug: { id: "dead_bug", name: "Dead Bug", cat: "Parte Alta & Core", pose: "core", muscles: "Core profondo", presets: ["schedaB", "schedaE"], cue: "Lombare incollata a terra.", steps: ["Distendi braccio e gamba opposti.", "Torna al centro e alterna."], breath: "Espira distendendo.", mistake: "Inarcare la schiena.", variant: "Escursione ridotta." },
+        superman: { id: "superman", name: "Superman", cat: "Parte Alta & Core", pose: "mobility", muscles: "Dorsali, glutei", presets: ["schedaC1", "schedaE"], cue: "Solleva petto e gambe, sguardo giù.", steps: ["Pancia in giù, contrai dorsali e glutei.", "Tieni 1–2s e scendi."], breath: "Espira salendo.", mistake: "Alzare il collo.", variant: "Solo petto." },
+        inchworm: { id: "inchworm", name: "Inchworm", cat: "Parte Alta & Core", pose: "plank", muscles: "Spalle, core, femorali", presets: ["schedaC1"], cue: "Cammina fino al plank e torna.", steps: ["Mani a terra, avanza fino al plank.", "Torna indietro in piedi."], breath: "Espira avanzando.", mistake: "Bacino che cade.", variant: "Ginocchia più morbide." },
+        hollow_hold: { id: "hollow_hold", name: "Hollow Hold", cat: "Parte Alta & Core", pose: "core", muscles: "Addome profondo", presets: ["schedaC1"], cue: "Zona lombare a terra in tenuta.", steps: ["Scapole e gambe sollevate.", "Mantieni la tensione."], breath: "Respiri brevi e costanti.", mistake: "Staccare la lombare.", variant: "Ginocchia piegate." },
+        mobilita: { id: "mobilita", name: "Mobilità & Respirazione (Scheda D)", cat: "Mobilità", pose: "mobility", muscles: "Colonna, anche, diaframma", presets: ["schedaD"], cue: "Respiro nasale lento e ampio.", steps: ["Gatto-Mucca, World's Greatest Stretch, aperture spalle, 90/90, Bird-Dog.", "5' respirazione diaframmatica."], breath: "Inspira 4s / espira 6s.", mistake: "Forzare l'escursione.", variant: "Esecuzione su tappetino/sedia." },
+        riscaldamento_7: { id: "riscaldamento_7", name: "Riscaldamento 7'", cat: "Mobilità", pose: "mobility", muscles: "Articolazioni, circolazione", presets: ["schedaA", "schedaB", "schedaC1", "schedaC2", "schedaD", "schedaE"], cue: "4' mobilità + 3' attivazione progressiva.", steps: ["Circonduzioni articolari.", "Marcia/step jack lenti e piegamenti avanti."], breath: "Nasale fluido.", mistake: "Partire a freddo.", variant: "Zero salti." },
+        defaticamento_7: { id: "defaticamento_7", name: "Defaticamento 7'", cat: "Mobilità", pose: "bridge", muscles: "Catena anteriore e posteriore", presets: ["schedaA", "schedaB", "schedaC1", "schedaC2", "schedaD", "schedaE"], cue: "2' camminata lenta + 5' stretching statico.", steps: ["Abbassa il battito.", "Stretching 30-40s per gruppo."], breath: "Espirazioni lunghe.", mistake: "Fermarsi di colpo.", variant: "Stretching a terra." },
+      };
+      const EX_LIST = Object.values(EX_DB);
+
+      /* -------------------- 3. PRESET TIMER (A, B, C1, C2, D, E) & CORSA -------------------- */
+      const MORNING_PRESETS = [
+        { id: "schedaA", short: "Scheda A", sub: "40/20 Metab.", day: "Ven", days: [5], build: function () {
+          const exs = [["squat","Squat"],["pushup","Push-up"],["affondi_indietro","Affondi indietro"],["mountain_climbers","Mountain Climbers"],["ponte_glutei","Ponte glutei"],["jumping_jacks","Jumping Jacks"]];
+          const s = [];
+          for (let r = 1; r <= 4; r++) exs.forEach(function (e, i) {
+            s.push({ exId: e[0], type: "work", label: "LAVORO", name: e[1], note: EX_DB[e[0]].cue, rpe: "6-7/10", dur: 40, info: "G" + r + "/4" });
+            if (i < 5) s.push({ type: "rest", label: "PAUSA", name: "Recupero", note: "Respira.", rpe: "Pausa", dur: 20, info: "G" + r + "/4" });
+            else if (r < 4) s.push({ type: "round_rest", label: "PAUSA GIRO", name: "Pausa extra", note: "Idratati.", rpe: "Giro", dur: 80, info: "Fine G" + r });
+          });
+          return s;
+        }},
+        { id: "schedaB", short: "Scheda B", sub: "30/30 HIIT", day: "Lun", days: [1], build: function () {
+          const b1 = [["skip_alto","Skip alto"],["squat_punte","Squat punte"],["burpees","Burpees"],["skater_steps","Skater Steps"]];
+          const b2 = [["plank_avambracci","Plank avambracci"],["bicycle_crunch","Bicycle Crunch"],["plank_shoulder_taps","Shoulder Taps"],["dead_bug","Dead Bug"]];
+          const s = [];
+          for (let r = 1; r <= 3; r++) b1.forEach(function (e, i) { s.push({ exId: e[0], type: "hiit", label: "HIIT", name: e[1], note: EX_DB[e[0]].cue, rpe: "8/10", dur: 30, info: "B1 · G" + r + "/3" }); if (!(r === 3 && i === 3)) s.push({ type: "rest", label: "PAUSA", name: "Recupero", note: "Respira.", rpe: "Pausa", dur: 30, info: "B1 · G" + r + "/3" }); });
+          s.push({ type: "round_rest", label: "PAUSA BLOCCO", name: "Pausa 2 min", note: "Recupera prima del Core.", rpe: "2'", dur: 120, info: "B1 → B2" });
+          for (let r = 1; r <= 3; r++) b2.forEach(function (e, i) { s.push({ exId: e[0], type: "work", label: "CORE", name: e[1], note: EX_DB[e[0]].cue, rpe: "Core", dur: 30, info: "B2 · G" + r + "/3" }); if (!(r === 3 && i === 3)) s.push({ type: "rest", label: "PAUSA", name: "Recupero", note: "Respira.", rpe: "Pausa", dur: 30, info: "B2 · G" + r + "/3" }); });
+          return s;
+        }},
+        { id: "schedaC1", short: "Scheda C1", sub: "45/15 Resist.", day: "Mer", days: [3], build: function () {
+          const exs = [["wall_sit","Wall Sit"],["pushup_lenti","Push-up 3s"],["affondi_laterali","Affondi laterali"],["superman","Superman"],["inchworm","Inchworm"],["hollow_hold","Hollow Hold"]];
+          const s = [];
+          for (let r = 1; r <= 4; r++) exs.forEach(function (e, i) {
+            s.push({ exId: e[0], type: "work", label: "RESIST.", name: e[1], note: EX_DB[e[0]].cue, rpe: "Zero salti", dur: 45, info: "G" + r + "/4" });
+            if (i < 5) s.push({ type: "rest", label: "PAUSA", name: "Cambio", note: "Preparati.", rpe: "Pausa", dur: 15, info: "G" + r + "/4" });
+            else if (r < 4) s.push({ type: "round_rest", label: "PAUSA GIRO", name: "Pausa extra", note: "Idratati.", rpe: "Giro", dur: 75, info: "Fine G" + r });
+          });
+          return s;
+        }},
+        { id: "schedaC2", short: "Scheda C2", sub: "EMOM 24'", day: "Gio", days: [4], build: function () {
+          const cyc = [["squat","18 Squat"],["mountain_climbers","36 Mountain Climbers"],["pushup","10-12 Push-up"],["jumping_jacks","45 Jumping Jacks"]];
+          const s = []; let m = 1;
+          for (let r = 1; r <= 6; r++) cyc.forEach(function (e) { s.push({ exId: e[0], type: "emom", label: "EMOM " + m + "/24", name: e[1], note: "Completa e recupera.", rpe: "7-8/10", dur: 60, info: "G" + r + "/6" }); m++; });
+          return s;
+        }},
+        { id: "schedaD", short: "Scheda D", sub: "25' Mobilità", day: "Mar/Dom", days: [2, 0], build: function () {
+          return [
+            { exId: "mobilita", type: "mobility", label: "MOBILITÀ", name: "Gatto-Mucca & World's Greatest", note: "Fluido e controllato.", rpe: "3/10", dur: 480, info: "1/3" },
+            { exId: "mobilita", type: "mobility", label: "MOBILITÀ", name: "Spalle, 90/90 & Bird-Dog", note: "Apri le anche.", rpe: "3/10", dur: 720, info: "2/3" },
+            { exId: "mobilita", type: "cooldown", label: "RESPIRO", name: "Respirazione diaframmatica", note: "4s inspiro / 6s espiro.", rpe: "Scarico", dur: 300, info: "3/3" },
+          ];
+        }},
+        { id: "schedaE", short: "Scheda E", sub: "40/20 Alta&Core", day: "Sab", days: [6], build: function () {
+          const exs = [["pushup","Push-up"],["plank_avambracci","Plank avambracci"],["superman","Superman"],["plank_shoulder_taps","Shoulder Taps"],["bicycle_crunch","Bicycle Crunch"],["dead_bug","Dead Bug"]];
+          const s = [];
+          for (let r = 1; r <= 4; r++) exs.forEach(function (e, i) {
+            s.push({ exId: e[0], type: "work", label: "ALTA & CORE", name: e[1], note: EX_DB[e[0]].cue, rpe: "Gambe ok", dur: 40, info: "G" + r + "/4" });
+            if (i < 5) s.push({ type: "rest", label: "PAUSA", name: "Recupero", note: "Respira.", rpe: "Pausa", dur: 20, info: "G" + r + "/4" });
+            else if (r < 4) s.push({ type: "round_rest", label: "PAUSA GIRO", name: "Pausa extra", note: "Pronto per il Fartlek.", rpe: "Giro", dur: 80, info: "Fine G" + r });
+          });
+          return s;
+        }},
+      ];
+
+      const RUN_WEEKS = [
+        { w: 1, t: "Sett. 1", vol: "58'" },
+        { w: 2, t: "Sett. 2", vol: "67'" },
+        { w: 3, t: "Sett. 3", vol: "75'" },
+        { w: 4, t: "Sett. 4", vol: "73'" },
+      ];
+
+      const RUN_SESSIONS = {
+        w1_tue: { id: "w1_tue", w: 1, day: "Mar sera", title: "Fondo Lento 30'", build: function (g) {
+          if (!g) return [{ type: "run_easy", label: "FONDO LENTO", name: "Zona 2 (30')", note: "Parla senza affanno.", rpe: "4-5/10", dur: 1800, info: "30'" }];
+          const s = []; for (let i = 1; i <= 6; i++) { s.push({ type: "run_easy", label: "CORSA", name: "Lenta 4'", note: "Facile.", rpe: "4-5/10", dur: 240, info: i + "/6" }); s.push({ type: "run_walk", label: "CAMMINA", name: "Camminata 1'", note: "Recupera.", rpe: "3/10", dur: 60, info: i + "/6" }); } return s;
+        }},
+        w1_sat: { id: "w1_sat", w: 1, day: "Sab sera", title: "Fartlek 28'", build: function () {
+          const s = [{ type: "warmup", label: "RISC.", name: "Lento 8'", note: "Avvio.", rpe: "4/10", dur: 480, info: "Risc." }];
+          for (let i = 1; i <= 4; i++) { s.push({ type: "run_fast", label: "ALLEGRO", name: "Allegro #" + i + " (2')", note: "Vivace.", rpe: "7-8/10", dur: 120, info: i + "/4" }); s.push({ type: "run_slow", label: "LENTO", name: "Recupero #" + i + " (2')", note: "Sciogli.", rpe: "3-4/10", dur: 120, info: i + "/4" }); }
+          s.push({ type: "cooldown", label: "DEFAT.", name: "Camminata 4'", note: "Scarico.", rpe: "2/10", dur: 240, info: "Fine" }); return s;
+        }},
+        w2_tue: { id: "w2_tue", w: 2, day: "Mar sera", title: "Fondo Lento 35'", build: function (g) {
+          if (!g) return [{ type: "run_easy", label: "FONDO LENTO", name: "Zona 2 (35')", note: "Costante.", rpe: "4-5/10", dur: 2100, info: "35'" }];
+          const s = []; for (let i = 1; i <= 5; i++) { s.push({ type: "run_easy", label: "CORSA", name: "Lenta 6'", note: "Facile.", rpe: "4-5/10", dur: 360, info: i + "/5" }); s.push({ type: "run_walk", label: "CAMMINA", name: "Camminata 1'", note: "Recupera.", rpe: "3/10", dur: 60, info: i + "/5" }); } return s;
+        }},
+        w2_sat: { id: "w2_sat", w: 2, day: "Sab sera", title: "Fartlek 32'", build: function () {
+          const s = [{ type: "warmup", label: "RISC.", name: "Lento 8'", note: "Avvio.", rpe: "4/10", dur: 480, info: "Risc." }];
+          for (let i = 1; i <= 5; i++) { s.push({ type: "run_fast", label: "ALLEGRO", name: "Allegro #" + i + " (2')", note: "Vivace.", rpe: "7-8/10", dur: 120, info: i + "/5" }); s.push({ type: "run_slow", label: "LENTO", name: "Recupero #" + i + " (2')", note: "Sciogli.", rpe: "3-4/10", dur: 120, info: i + "/5" }); }
+          s.push({ type: "cooldown", label: "DEFAT.", name: "Camminata 4'", note: "Scarico.", rpe: "2/10", dur: 240, info: "Fine" }); return s;
+        }},
+        w3_tue: { id: "w3_tue", w: 3, day: "Mar sera", title: "Fondo Lento 40'", build: function (g) {
+          if (!g) return [{ type: "run_easy", label: "FONDO LENTO", name: "Zona 2 (40')", note: "Picco fiato.", rpe: "4-5/10", dur: 2400, info: "40'" }];
+          const s = []; for (let i = 1; i <= 4; i++) { s.push({ type: "run_easy", label: "CORSA", name: "Lenta 9'", note: "Facile.", rpe: "4-5/10", dur: 540, info: i + "/4" }); s.push({ type: "run_walk", label: "CAMMINA", name: "Camminata 1'", note: "Recupera.", rpe: "3/10", dur: 60, info: i + "/4" }); } return s;
+        }},
+        w3_sat: { id: "w3_sat", w: 3, day: "Sab sera", title: "Fartlek 35'", build: function () {
+          const s = [{ type: "warmup", label: "RISC.", name: "Lento 8'", note: "Avvio.", rpe: "4/10", dur: 480, info: "Risc." }];
+          for (let i = 1; i <= 5; i++) { s.push({ type: "run_fast", label: "ALLEGRO", name: "Allegro #" + i + " (3')", note: "Sostenuto.", rpe: "7-8/10", dur: 180, info: i + "/5" }); s.push({ type: "run_slow", label: "LENTO", name: "Recupero #" + i + " (1'30\")", note: "Sciogli.", rpe: "3-4/10", dur: 90, info: i + "/5" }); }
+          s.push({ type: "cooldown", label: "DEFAT.", name: "Camminata 4'30\"", note: "Scarico.", rpe: "2/10", dur: 270, info: "Fine" }); return s;
+        }},
+        w4_tue: { id: "w4_tue", w: 4, day: "Mar sera", title: "Fondo Lento 45'", build: function (g) {
+          const mins = g ? 35 : 45;
+          return [{ type: "run_easy", label: "FONDO LENTO", name: "Zona 2 (" + mins + "')", note: "Consolidamento.", rpe: "4-5/10", dur: mins * 60, info: mins + "'" }];
+        }},
+        w4_sat: { id: "w4_sat", w: 4, day: "Sab sera", title: "Piramidale 28'", build: function () {
+          const pyr = [60, 120, 180, 120, 60];
+          const s = [{ type: "warmup", label: "RISC.", name: "Lento 8'", note: "Avvio.", rpe: "4/10", dur: 480, info: "Risc." }];
+          pyr.forEach(function (sec, i) {
+            s.push({ type: "run_fast", label: "PIRAMIDE", name: "Allegro " + (sec / 60) + "'", note: "Fluido.", rpe: "7-8/10", dur: sec, info: (i + 1) + "/5" });
+            if (i < pyr.length - 1) s.push({ type: "run_slow", label: "LENTO", name: "Recupero 1'30\"", note: "Sciogli.", rpe: "3-4/10", dur: 90, info: "Rec" });
+          });
+          s.push({ type: "cooldown", label: "DEFAT.", name: "Camminata 5'", note: "Completato!", rpe: "2/10", dur: 300, info: "Fine" }); return s;
+        }},
+      };
+
+      /* -------------------- 4. DATABASE DIETA & 21 RICETTE -------------------- */
+      const BREAKFASTS = [
+        { title: "Yogurt greco 2%, Avena/Granola, Frutto & Mandorle", desc: "150 g yogurt greco 2% + 40 g avena/granola s/z + 1 frutto + 8 mandorle", items: [{ n: "Yogurt greco 2%", q: 150, u: "g", d: "Latticini senza lattosio & Uova" }, { n: "Avena o granola s/z", q: 40, u: "g", d: "Cereali, Pane & Legumi" }, { n: "Frutta fresca", q: 1, u: "pz", d: "Ortofrutta" }] },
+        { title: "Pane integrale/Wasa, Ricotta & Avocado", desc: "60 g pane integrale (o 3 Wasa) + ricotta s/l + 2 fettine avocado", items: [{ n: "Pane integrale o Wasa", q: 60, u: "g", d: "Cereali, Pane & Legumi" }, { n: "Ricotta senza lattosio", q: 50, u: "g", d: "Latticini senza lattosio & Uova" }, { n: "Avocado", q: 0.25, u: "pz", d: "Ortofrutta" }] },
+        { title: "Kefir, Mela cotta, Semi oleosi & Fondente 85%", desc: "1 kefir + 1 mela cotta + 15 g semi + fondente ≥85%", items: [{ n: "Kefir naturale", q: 1, u: "vasetto", d: "Latticini senza lattosio & Uova" }, { n: "Mele", q: 1, u: "pz", d: "Ortofrutta" }, { n: "Semi oleosi", q: 15, u: "g", d: "Dispensa, Frutta Secca & Semi" }] },
+        { title: "2 Uova, Pane integrale tostato & Spremuta", desc: "2 uova + 60 g pane integrale + spremuta arancia", items: [{ n: "Uova", q: 2, u: "pz", d: "Latticini senza lattosio & Uova" }, { n: "Pane integrale o Wasa", q: 60, u: "g", d: "Cereali, Pane & Legumi" }, { n: "Arance", q: 2, u: "pz", d: "Ortofrutta" }] },
+        { title: "Pancake banana & cannella (o Chia pudding)", desc: "1 banana + 1 uovo + 40 g avena + yogurt greco", items: [{ n: "Banane", q: 1, u: "pz", d: "Ortofrutta" }, { n: "Uova", q: 1, u: "pz", d: "Latticini senza lattosio & Uova" }] },
+      ];
+
+      const RECIPES = [
+        { id: "r1", cat: "colazione", prot: "formaggio", lc: false, time: "5'", title: "Bowl Yogurt Greco, Avena e Frutta", ing: ["150 g yogurt greco 2%", "40 g avena/granola s/z", "1 frutto", "8 mandorle"], steps: ["Unisci yogurt e avena.", "Aggiungi frutta e mandorle."], items: [{ n: "Yogurt greco 2%", q: 150, u: "g", d: "Latticini senza lattosio & Uova" }] },
+        { id: "r2", cat: "colazione", prot: "formaggio", lc: false, time: "7'", title: "Toast Ricotta s/l e Avocado", ing: ["60 g pane integrale", "50 g ricotta s/l", "2 fettine avocado"], steps: ["Tosta il pane.", "Spalma ricotta e aggiungi avocado."], items: [{ n: "Ricotta senza lattosio", q: 50, u: "g", d: "Latticini senza lattosio & Uova" }] },
+        { id: "r3", cat: "colazione", prot: "formaggio", lc: false, time: "10'", title: "Kefir con Mela Cotta e Semi", ing: ["1 kefir", "1 mela", "15 g semi", "10 g fondente 85%"], steps: ["Cuoci la mela con cannella.", "Unisci kefir, semi e fondente."], items: [{ n: "Kefir naturale", q: 1, u: "vasetto", d: "Latticini senza lattosio & Uova" }] },
+        { id: "r4", cat: "colazione", prot: "uova", lc: false, time: "8'", title: "Uova Strapazzate e Pane Integrale", ing: ["2 uova", "60 g pane integrale", "1 spremuta"], steps: ["Strapazza le uova.", "Servi con pane e spremuta."], items: [{ n: "Uova", q: 2, u: "pz", d: "Latticini senza lattosio & Uova" }] },
+        { id: "r5", cat: "colazione", prot: "uova", lc: false, time: "10'", title: "Pancake Banana e Cannella", ing: ["1 banana", "1 uovo", "40 g avena"], steps: ["Mescola tutto.", "Cuoci in padella antiaderente."], items: [{ n: "Banane", q: 1, u: "pz", d: "Ortofrutta" }] },
+        { id: "r6", cat: "colazione", prot: "carne_rossa", lc: false, time: "5'", title: "Pane, Bresaola/Tacchino e Noci", ing: ["50 g bresaola/tacchino", "60 g pane", "5 noci"], steps: ["Farcisci il pane e accompagna con noci."], items: [{ n: "Bresaola o tacchino", q: 50, u: "g", d: "Pesce & Carne" }] },
+        { id: "r7", cat: "pranzo", prot: "pesce", lc: false, time: "25'", title: "Orzo/Farro con Tonno e Verdure", ing: ["80 g orzo/farro", "70 g tonno vetro", "200 g verdure", "1 cucchiaio olio EVO"], steps: ["Lessa l'orzo.", "Unisci tonno, verdure e olio a crudo."], items: [{ n: "Orzo o farro", q: 80, u: "g", d: "Cereali, Pane & Legumi" }, { n: "Tonno vetro", q: 70, u: "g", d: "Pesce & Carne" }] },
+        { id: "r8", cat: "pranzo", prot: "carne_bianca", lc: false, time: "25'", title: "Farro con Pollo e Verdure", ing: ["80 g farro", "120 g pollo", "200 g verdure", "1 cucchiaio olio EVO"], steps: ["Lessa il farro.", "Rosola pollo e verdure, unisci."], items: [{ n: "Petto di pollo", q: 120, u: "g", d: "Pesce & Carne" }] },
+        { id: "r9", cat: "pranzo", prot: "pesce", lc: false, time: "15'", title: "Pasta Integrale con Sgombro e Olive", ing: ["80 g pasta integrale", "70 g sgombro", "150 g pomodorini", "Olive"], steps: ["Salta pomodorini e sgombro.", "Unisci la pasta."], items: [{ n: "Pasta integrale", q: 80, u: "g", d: "Cereali, Pane & Legumi" }, { n: "Sgombro vetro", q: 70, u: "g", d: "Pesce & Carne" }] },
+        { id: "r10", cat: "pranzo", prot: "pesce", lc: false, time: "25'", title: "Riso Venere con Gamberi e Zucchine", ing: ["70 g riso venere", "130 g gamberi", "1 zucchina"], steps: ["Cuoci riso e zucchine.", "Salta i gamberi 2' e unisci."], items: [{ n: "Gamberi", q: 130, u: "g", d: "Pesce & Carne" }] },
+        { id: "r11", cat: "pranzo", prot: "uova", lc: false, time: "12'", title: "Mais, Uova e Insalata", ing: ["2 uova", "200 g mais", "200 g insalata"], steps: ["Cuoci le uova.", "Componi la bowl."], items: [{ n: "Mais cotto", q: 200, u: "g", d: "Cereali, Pane & Legumi" }] },
+        { id: "r12", cat: "pranzo", prot: "carne_bianca", lc: false, time: "40'", title: "Pollo al Forno con Patate", ing: ["120 g pollo", "230 g patate", "200 g verdure"], steps: ["Inforna a 190°C per 35-40'."], items: [{ n: "Patate", q: 230, u: "g", d: "Ortofrutta" }] },
+        { id: "r13", cat: "pranzo", prot: "uova", lc: false, time: "25'", title: "Riso Nero con Uova e Verdurine", ing: ["70 g riso venere", "2 uova", "200 g verdure"], steps: ["Salta verdure e uova, unisci riso."], items: [{ n: "Riso venere", q: 70, u: "g", d: "Cereali, Pane & Legumi" }] },
+        { id: "r14", cat: "pranzo", prot: "carne_bianca", lc: false, time: "25'", title: "Patate e Pollo con Radicchio", ing: ["120 g pollo", "230 g patate", "150 g radicchio"], steps: ["Rosola pollo e patate, aggiungi radicchio."], items: [{ n: "Radicchio", q: 150, u: "g", d: "Ortofrutta" }] },
+        { id: "r15", cat: "cena_carbo", prot: "formaggio", lc: false, time: "10'", title: "Insalatona Feta/Mozzarella, Avocado e Pane", ing: ["110 g feta/mozzarella s/l", "90 g pane", "0.5 avocado", "2 cucchiai olio"], steps: ["Assembla verdure, formaggio e avocado."], items: [{ n: "Mozzarella o feta s/l", q: 110, u: "g", d: "Latticini senza lattosio & Uova" }] },
+        { id: "r16", cat: "cena_carbo", prot: "pesce", lc: false, time: "25'", title: "Grano Saraceno al Pesto e Pesce al Forno", ing: ["70 g grano saraceno", "170 g pesce", "200 g verdure"], steps: ["Cuoci pesce al forno e pasta al pesto."], items: [{ n: "Pesce fresco", q: 170, u: "g", d: "Pesce & Carne" }] },
+        { id: "r17", cat: "cena_carbo", prot: "pesce", lc: false, time: "30'", title: "Salmone al Forno con Patate e Pomodorini", ing: ["170 g salmone", "180 g patate", "150 g pomodorini"], steps: ["Inforna patate, poi salmone e pomodorini."], items: [{ n: "Salmone fresco", q: 170, u: "g", d: "Pesce & Carne" }] },
+        { id: "r18", cat: "cena_carbo", prot: "formaggio", lc: false, time: "20'", title: "Vellutata con Caprino e Gallette", ing: ["110 g caprino/fiocchi", "3 gallette", "250 g verdure"], steps: ["Frulla le verdure e aggiungi caprino."], items: [{ n: "Verdure miste", q: 250, u: "g", d: "Ortofrutta" }] },
+        { id: "r19", cat: "cena_lowcarb", prot: "carne_rossa", lc: true, time: "20'", title: "Straccetti di Manzo e Peperoni", ing: ["100 g manzo", "1 peperone", "2 cucchiai olio"], steps: ["Stufa i peperoni, rosola il manzo."], items: [{ n: "Manzo magro", q: 100, u: "g", d: "Pesce & Carne" }] },
+        { id: "r20", cat: "cena_lowcarb", prot: "legumi", lc: true, time: "20'", title: "Zuppa Legumi, Verdure e Semi", ing: ["120 g legumi cotti", "250 g verdure", "15 g semi"], steps: ["Sobbolli verdure e legumi, aggiungi semi."], items: [{ n: "Legumi cotti", q: 120, u: "g", d: "Cereali, Pane & Legumi" }] },
+        { id: "r21", cat: "cena_lowcarb", prot: "carne_bianca", lc: true, time: "15'", title: "Tacchino al Rosmarino e Avocado", ing: ["145 g tacchino", "0.5 avocado", "200 g verdure"], steps: ["Cuoci il tacchino e servi con avocado."], items: [{ n: "Tacchino", q: 145, u: "g", d: "Pesce & Carne" }] },
+      ];
+
+      const DAY_NAMES = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
+      const SCHEDULE_META = [
+        { idx: 0, js: 1, name: "Lunedì", mId: "schedaB", mLbl: "Scheda B · HIIT", run: null },
+        { idx: 1, js: 2, name: "Martedì", mId: "schedaD", mLbl: "Scheda D · Mobilità", run: "tue", runLbl: "🏃 Fondo Lento" },
+        { idx: 2, js: 3, name: "Mercoledì", mId: "schedaC1", mLbl: "Scheda C1 · Resist.", run: null },
+        { idx: 3, js: 4, name: "Giovedì", mId: "schedaC2", mLbl: "Scheda C2 · EMOM", run: null },
+        { idx: 4, js: 5, name: "Venerdì", mId: "schedaA", mLbl: "Scheda A · Metab.", run: null },
+        { idx: 5, js: 6, name: "Sabato", mId: "schedaE", mLbl: "Scheda E · Alta&Core", run: "sat", runLbl: "🏃 Fartlek" },
+        { idx: 6, js: 0, name: "Domenica", mId: "schedaD", mLbl: "Scheda D · Scarico", run: null },
+      ];
+
+      function recToSlot(id) {
+        const r = RECIPES.find(function (x) { return x.id === id; }) || RECIPES[0];
+        return { title: r.title, desc: r.ing.join(" · "), prot: r.prot, lc: r.lc, free: false, recId: r.id, items: r.items };
+      }
+      function defaultWeek() {
+        return [
+          { breakfast: { title: BREAKFASTS[0].title, desc: BREAKFASTS[0].desc, items: BREAKFASTS[0].items }, snack: "1 frutto + 10 nocciole", lunch: recToSlot("r7"), dinner: recToSlot("r19") },
+          { breakfast: { title: BREAKFASTS[1].title, desc: BREAKFASTS[1].desc, items: BREAKFASTS[1].items }, snack: "Pre-corsa: 2 fette biscottate + crema", lunch: recToSlot("r8"), dinner: recToSlot("r15") },
+          { breakfast: { title: BREAKFASTS[2].title, desc: BREAKFASTS[2].desc, items: BREAKFASTS[2].items }, snack: "Yogurt greco + 8 mandorle", lunch: recToSlot("r9"), dinner: recToSlot("r20") },
+          { breakfast: { title: BREAKFASTS[3].title, desc: BREAKFASTS[3].desc, items: BREAKFASTS[3].items }, snack: "20 g fondente ≥80%", lunch: recToSlot("r11"), dinner: recToSlot("r21") },
+          { breakfast: { title: BREAKFASTS[4].title, desc: BREAKFASTS[4].desc, items: BREAKFASTS[4].items }, snack: "Kefir + 4 noci", lunch: recToSlot("r12"), dinner: recToSlot("r16") },
+          { breakfast: { title: BREAKFASTS[4].title, desc: BREAKFASTS[4].desc, items: BREAKFASTS[4].items }, snack: "Pre-corsa: banana", lunch: recToSlot("r13"), dinner: { title: "PASTO LIBERO", desc: "Max 1x/settimana", prot: "libero", lc: false, free: true, items: [] } },
+          { breakfast: { title: BREAKFASTS[0].title, desc: BREAKFASTS[0].desc, items: BREAKFASTS[0].items }, snack: "Opzionale", lunch: recToSlot("r14"), dinner: recToSlot("r17") },
+        ];
+      }
+
+      const WEEK_CHK_ITEMS = [
+        "Lunedì — Scheda B (HIIT & Core)",
+        "Martedì AM — Scheda D (Mobilità)",
+        "Martedì PM — EXTRA Corsa 1 (Fondo Lento)",
+        "Mercoledì — Scheda C1 (Resistenza)",
+        "Giovedì — Scheda C2 (EMOM 24')",
+        "Venerdì — Scheda A (Metabolico)",
+        "Sabato AM — Scheda E (Parte Alta & Core)",
+        "Sabato PM — EXTRA Corsa 2 (Fartlek)",
+        "Domenica — Scheda D (Scarico)",
+      ];
+      const RUN_CHK_ITEMS = [
+        { id: "w1_tue", label: "Sett. 1 · Mar — Fondo Lento 30'" },
+        { id: "w1_sat", label: "Sett. 1 · Sab — Fartlek 28'" },
+        { id: "w2_tue", label: "Sett. 2 · Mar — Fondo Lento 35'" },
+        { id: "w2_sat", label: "Sett. 2 · Sab — Fartlek 32'" },
+        { id: "w3_tue", label: "Sett. 3 · Mar — Fondo Lento 40'" },
+        { id: "w3_sat", label: "Sett. 3 · Sab — Fartlek 35'" },
+        { id: "w4_tue", label: "Sett. 4 · Mar — Fondo Lento 45'" },
+        { id: "w4_sat", label: "Sett. 4 · Sab — Piramidale 28'" },
+      ];
+
+      /* -------------------- 5. STATO -------------------- */
+      const todayJs = new Date().getDay();
+      const defMeta = SCHEDULE_META.find(function (m) { return m.js === todayJs; }) || SCHEDULE_META[0];
+
+      const state = {
+        nav: "timer",
+        portions: 1,
+        sound: true,
+        voice: false,
+        coachStyle: "active",
+        musicMix: true,
+        wakeEnabled: true,
+        wakeLock: null,
+        timerMode: "morning",
+        morningId: defMeta.mId,
+        fullMorning: false,
+        runWeek: 1,
+        runId: "w1_tue",
+        runGradual: false,
+        runExtra: false,
+        steps: [],
+        stepIdx: 0,
+        rem: 10,
+        running: false,
+        emomRest: false,
+        intervalId: null,
+        pausedByModal: false,
+        modalExId: null,
+        guideFilter: "Tutti",
+        dietDay: defMeta.idx,
+        dietView: "day",
+        weekPlan: defaultWeek(),
+        rsSub: "recipes",
+        recCat: "all",
+        recProt: "all",
+        builder: { type: "lunch", carb: 0, prot: 0 },
+        shopChecked: {},
+        shopManual: [],
+        weekChk: {},
+        runChk: {},
+        modalRecId: null,
+        swapCtx: null,
+      };
+
+      function loadAll() {
+        try {
+          const raw = safeGet(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (p.portions === 1 || p.portions === 2) state.portions = p.portions;
+          if (typeof p.sound === "boolean") state.sound = p.sound;
+          if (typeof p.voice === "boolean") state.voice = p.voice;
+          if (p.coachStyle === "active" || p.coachStyle === "essential") state.coachStyle = p.coachStyle;
+          if (typeof p.musicMix === "boolean") state.musicMix = p.musicMix;
+          if (typeof p.wakeEnabled === "boolean") state.wakeEnabled = p.wakeEnabled;
+          if (Array.isArray(p.weekPlan) && p.weekPlan.length === 7) state.weekPlan = p.weekPlan;
+          if (p.shopChecked) state.shopChecked = p.shopChecked;
+          if (Array.isArray(p.shopManual)) state.shopManual = p.shopManual;
+          if (p.weekChk) state.weekChk = p.weekChk;
+          if (p.runChk) state.runChk = p.runChk;
+        } catch (e) {}
+      }
+      function saveAll() {
+        safeSet(STORAGE_KEY, JSON.stringify({
+          portions: state.portions, sound: state.sound, voice: state.voice, coachStyle: state.coachStyle,
+          musicMix: state.musicMix, wakeEnabled: state.wakeEnabled,
+          weekPlan: state.weekPlan, shopChecked: state.shopChecked, shopManual: state.shopManual,
+          weekChk: state.weekChk, runChk: state.runChk,
+        }));
+      }
+
+      /* -------------------- 6. WAKE LOCK & TIMER -------------------- */
+      function updateWakeUI() {
+        const ok = typeof navigator !== "undefined" && "wakeLock" in navigator;
+        const btn = document.getElementById("btn-wakelock");
+        const dot = document.getElementById("wl-dot");
+        const lbl = document.getElementById("wl-lbl");
+        if (!ok) {
+          if (btn) btn.className = "px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-800 border-slate-700 text-slate-500 flex items-center gap-1";
+          dot.className = "w-2 h-2 rounded-full bg-slate-600"; lbl.textContent = "N/D"; return;
+        }
+        if (btn) btn.className = "px-2.5 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1 " + (state.wakeEnabled ? "bg-slate-800 border-emerald-500/50 text-emerald-400" : "bg-slate-800 border-slate-700 text-slate-400");
+        dot.className = "w-2 h-2 rounded-full " + (state.wakeLock ? "bg-emerald-400 animate-pulse" : state.wakeEnabled ? "bg-emerald-400/60" : "bg-slate-500");
+        lbl.textContent = state.wakeEnabled ? (state.wakeLock ? "Attivo" : "Schermo") : "OFF";
+      }
+      function reqWake() {
+        if (typeof navigator === "undefined" || !("wakeLock" in navigator) || !state.wakeEnabled || state.wakeLock) return;
+        try {
+          navigator.wakeLock.request("screen").then(function (l) {
+            state.wakeLock = l;
+            l.addEventListener("release", function () { state.wakeLock = null; updateWakeUI(); });
+            updateWakeUI();
+          }).catch(updateWakeUI);
+        } catch (e) {}
+      }
+      function relWake() {
+        try { if (state.wakeLock) state.wakeLock.release().catch(function () {}); } catch (e) {}
+        state.wakeLock = null; updateWakeUI();
+      }
+
+      function fmt(s) {
+        const n = Math.max(0, Math.floor(s));
+        return String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+      }
+      function buildSteps() {
+        const arr = [{ type: "prep", label: "PREPARATI", name: "Si parte!", note: "Controlla il respiro.", rpe: "Avvio", dur: 10, info: "Avvio" }];
+        if (state.timerMode === "running") {
+          const r = RUN_SESSIONS[state.runId] || RUN_SESSIONS.w1_tue;
+          if (state.runExtra) arr.push({ type: "warmup", label: "AVVIO", name: "Camminata 3'", note: "Sciogli caviglie.", rpe: "2-3/10", dur: 180, info: "Avvio" });
+          r.build(state.runGradual).forEach(function (x) { arr.push(Object.assign({}, x)); });
+          if (state.runExtra) arr.push({ type: "cooldown", label: "STRETCH", name: "Stretching 5'", note: "Polpacci e femorali.", rpe: "Scarico", dur: 300, info: "Fine" });
+        } else {
+          const p = MORNING_PRESETS.find(function (x) { return x.id === state.morningId; }) || MORNING_PRESETS[0];
+          if (state.fullMorning) arr.push({ exId: "riscaldamento_7", type: "warmup", label: "RISC.", name: "Riscaldamento 7'", note: EX_DB.riscaldamento_7.cue, rpe: "Risveglio", dur: 420, info: "7'" });
+          p.build().forEach(function (x) { arr.push(Object.assign({}, x)); });
+          if (state.fullMorning) arr.push({ exId: "defaticamento_7", type: "cooldown", label: "DEFAT.", name: "Defaticamento 7'", note: EX_DB.defaticamento_7.cue, rpe: "Scarico", dur: 420, info: "7'" });
+        }
+        return arr;
+      }
+      function rebuildTimer() {
+        pauseTimer();
+        state.steps = buildSteps();
+        state.stepIdx = 0; state.emomRest = false;
+        state.rem = state.steps[0] ? state.steps[0].dur : 10;
+        renderTimerControls(); updateTimerUI(); renderTimeline(); renderCalendar();
+      }
+      function startTimer() {
+        if (state.running) return;
+        getCtx(); state.running = true; reqWake(); startMusicKeepAlive();
+        state.intervalId = setInterval(tick, 1000);
+        updateTimerUI();
+      }
+      function pauseTimer() {
+        if (!state.running) return;
+        state.running = false; clearInterval(state.intervalId); state.intervalId = null; relWake(); stopMusicKeepAlive();
+        updateTimerUI();
+      }
+      function tick() {
+        if (!state.running) return;
+        const st = state.steps[state.stepIdx];
+        if (!st) return;
+        if (state.rem > 1) {
+          state.rem--;
+          const elapsed = st.dur - state.rem;
+          const next = state.steps[state.stepIdx + 1];
+          if (state.rem <= 3) beep(660, 0.1, "sine", 0);
+          if (state.voice && state.coachStyle === "active" && state.rem === 10 && st.dur >= 25 && next) speak("Tra 10 secondi: " + next.name, false);
+          if (state.voice && state.coachStyle === "active" && st.type === "run_easy" && elapsed > 0 && elapsed % 300 === 0) speak("Minuto " + Math.floor(elapsed / 60) + ". Respiro facile.", false);
+          updateTimerUI();
+        } else if (state.stepIdx < state.steps.length - 1) {
+          state.stepIdx++; state.emomRest = false;
+          const nx = state.steps[state.stepIdx];
+          state.rem = nx.dur;
+          const hard = ["work", "hiit", "emom", "run_fast", "run_easy"].indexOf(nx.type) !== -1;
+          beep(hard ? 880 : 523, 0.16, hard ? "triangle" : "sine", 0);
+          if (state.voice) speak(state.coachStyle === "essential" ? nx.name : (nx.name + ". " + nx.note), false);
+          updateTimerUI(); renderTimeline();
+        } else {
+          pauseTimer(); state.rem = 0; updateTimerUI();
+          beep(1046, 0.4, "triangle", 0);
+          speak("Sessione completata!", false);
+          if (state.timerMode === "running") { state.runChk[state.runId] = true; saveAll(); renderChecklists(); renderTimerControls(); }
+          setStatus("Sessione completata");
+        }
+      }
+
+      /* -------------------- 7. RENDERING -------------------- */
+      function updateHeaderUI() {
+        document.getElementById("btn-p1").className = "px-2.5 py-1 rounded-lg text-[11px] font-extrabold " + (state.portions === 1 ? "bg-emerald-500 text-slate-950" : "text-slate-400");
+        document.getElementById("btn-p2").className = "px-2.5 py-1 rounded-lg text-[11px] font-extrabold " + (state.portions === 2 ? "bg-emerald-500 text-slate-950" : "text-slate-400");
+        document.getElementById("sound-icon").textContent = state.sound ? "🔊" : "🔇";
+        document.getElementById("btn-sound").className = "px-2.5 py-1.5 rounded-xl text-xs font-bold border " + (state.sound ? "bg-slate-800 border-emerald-500/50 text-emerald-400" : "bg-slate-800 border-slate-700 text-slate-400");
+        document.getElementById("btn-voice").className = "px-2.5 py-1.5 rounded-xl text-xs font-bold border " + (state.voice ? "bg-slate-800 border-cyan-500 text-cyan-300" : "bg-slate-800 border-slate-700 text-slate-400");
+        const mixBtn = document.getElementById("btn-music-mix");
+        if (mixBtn) {
+          mixBtn.textContent = state.musicMix ? "🎵 Mix Spotify: ON" : "🎵 Mix Spotify: OFF";
+          mixBtn.className = "px-3 py-1.5 rounded-xl font-bold text-[11px] border " + (state.musicMix ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-slate-800 border-slate-700 text-slate-400");
+        }
+        const act = state.coachStyle === "active";
+        document.getElementById("btn-coach-active").className = "px-2.5 py-1 rounded-lg text-[11px] font-bold " + (act ? "bg-cyan-500 text-slate-950" : "text-slate-400");
+        document.getElementById("btn-coach-essential").className = "px-2.5 py-1 rounded-lg text-[11px] font-bold " + (!act ? "bg-cyan-500 text-slate-950" : "text-slate-400");
+        document.querySelectorAll(".portion-label").forEach(function (el) { el.textContent = state.portions === 1 ? "1x" : "2x"; });
+        updateWakeUI();
+      }
+
+      function renderCalendar() {
+        document.getElementById("calendar-grid").innerHTML = SCHEDULE_META.map(function (m) {
+          const isToday = m.js === todayJs;
+          return "<div class='p-2 rounded-xl border " + (isToday ? "bg-amber-500/10 border-amber-500/50" : "bg-slate-900 border-slate-800") + " space-y-1'>" +
+            "<div class='flex items-center justify-between text-[11px] font-extrabold'><span>" + m.name + "</span>" + (isToday ? "<span class='px-1 rounded bg-amber-400 text-slate-950 text-[9px]'>OGGI</span>" : "") + "</div>" +
+            "<button type='button' data-action='cal-morning' data-id='" + m.mId + "' class='w-full text-left px-1.5 py-1 rounded bg-slate-800 text-[10px] font-semibold text-emerald-300 truncate'>" + m.mLbl + "</button>" +
+            (m.run ? "<button type='button' data-action='cal-run' data-run='" + m.run + "' class='w-full text-left px-1.5 py-1 rounded bg-orange-500/15 text-[10px] font-bold text-orange-300 truncate'>" + m.runLbl + "</button>" : "") +
+          "</div>";
+        }).join("");
+      }
+
+      function renderTimerControls() {
+        const isM = state.timerMode === "morning";
+        document.getElementById("btn-mode-morning").className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold " + (isM ? "bg-emerald-500 text-slate-950" : "text-slate-300 hover:bg-slate-800");
+        document.getElementById("btn-mode-running").className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold " + (!isM ? "bg-orange-500 text-slate-950" : "text-slate-300 hover:bg-slate-800");
+        document.getElementById("morning-controls").classList.toggle("hidden", !isM);
+        document.getElementById("running-controls").classList.toggle("hidden", isM);
+
+        document.getElementById("morning-preset-grid").innerHTML = MORNING_PRESETS.map(function (p) {
+          const act = p.id === state.morningId;
+          const isToday = p.days.indexOf(todayJs) !== -1;
+          return "<button type='button' data-action='pick-morning' data-id='" + p.id + "' class='p-2.5 rounded-2xl border text-left " + (act ? "bg-emerald-500/15 border-emerald-500 text-white" : "bg-slate-900 border-slate-800 text-slate-300") + "'>" +
+            "<div class='flex items-center justify-between gap-1'><span class='text-xs font-extrabold'>" + p.short + "</span>" + (isToday ? "<span class='text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-400 text-slate-950'>OGGI</span>" : "<span class='text-[10px] text-slate-400'>" + p.day + "</span>") + "</div>" +
+            "<p class='text-[11px] text-slate-400 truncate mt-0.5'>" + p.sub + "</p></button>";
+        }).join("");
+
+        document.getElementById("running-weeks-grid").innerHTML = RUN_WEEKS.map(function (w) {
+          const act = w.w === state.runWeek;
+          return "<button type='button' data-action='pick-run-week' data-w='" + w.w + "' class='p-2.5 rounded-2xl border text-left " + (act ? "bg-orange-500/15 border-orange-500 text-white" : "bg-slate-900 border-slate-800 text-slate-300") + "'>" +
+            "<div class='flex justify-between text-xs font-extrabold'><span>" + w.t + "</span><span class='text-orange-300'>" + w.vol + "</span></div></button>";
+        }).join("");
+
+        const pair = [RUN_SESSIONS["w" + state.runWeek + "_tue"], RUN_SESSIONS["w" + state.runWeek + "_sat"]];
+        document.getElementById("running-sessions-grid").innerHTML = pair.map(function (r) {
+          const act = r.id === state.runId;
+          const done = Boolean(state.runChk[r.id]);
+          return "<button type='button' data-action='pick-run' data-id='" + r.id + "' class='p-3 rounded-2xl border text-left flex items-center justify-between gap-2 " + (act ? "bg-orange-500/15 border-orange-500 text-white" : "bg-slate-900 border-slate-800 text-slate-300") + "'>" +
+            "<div><span class='text-[10px] font-bold uppercase text-orange-300'>" + r.day + "</span><p class='text-sm font-extrabold'>" + r.title + "</p></div>" +
+            "<span class='text-xs font-bold px-2 py-1 rounded-lg " + (done ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400") + "'>" + (done ? "✓ Fatta" : "Uscita") + "</span></button>";
+        }).join("");
+      }
+
+      function updateTimerUI() {
+        const st = state.steps[state.stepIdx];
+        if (!st) return;
+        const next = state.steps[state.stepIdx + 1];
+        const ring = document.getElementById("progress-ring");
+        const C = 2 * Math.PI * 96;
+        const ratio = st.dur > 0 ? Math.max(0, state.rem / st.dur) : 0;
+        const isRest = st.type === "rest" || st.type === "run_slow" || (st.type === "emom" && state.emomRest);
+        const stroke = (st.type === "hiit" || st.type === "run_fast") ? "#f97316" : isRest ? "#38bdf8" : st.type === "round_rest" ? "#8b5cf6" : (st.type === "prep" || st.type === "warmup" || st.type === "run_easy") ? "#f59e0b" : "#10b981";
+        ring.style.strokeDasharray = C; ring.style.strokeDashoffset = C * (1 - ratio); ring.style.stroke = stroke;
+
+        document.getElementById("phase-label").textContent = (st.type === "emom" && state.emomRest) ? "RECUPERO EMOM" : st.label;
+        document.getElementById("rpe-badge").textContent = st.rpe || "";
+        document.getElementById("round-info").textContent = st.info || "";
+        document.getElementById("timer-display").textContent = fmt(state.rem);
+        document.getElementById("exercise-title").textContent = (st.type === "emom" && state.emomRest) ? "Recupero fino al minuto" : st.name;
+        document.getElementById("exercise-note").textContent = st.note || "";
+        document.getElementById("workout-subtitle").textContent = state.timerMode === "running" ? ("Corsa · " + (RUN_SESSIONS[state.runId] || {}).title) : ("Mattina · " + state.morningId.toUpperCase());
+
+        const cueId = st.exId || (next && next.exId) || null;
+        const cueBox = document.getElementById("cue-box");
+        if (cueId && EX_DB[cueId] && state.timerMode === "morning") {
+          const ex = EX_DB[cueId];
+          cueBox.classList.remove("hidden");
+          document.getElementById("cue-title").textContent = st.exId ? ("💡 " + ex.name) : ("💡 Prossimo: " + ex.name);
+          document.getElementById("cue-text").textContent = ex.cue;
+          const v = document.getElementById("cue-variant");
+          v.textContent = "✅ " + ex.variant; v.classList.remove("hidden");
+          document.getElementById("btn-cue-modal").dataset.id = ex.id;
+        } else { cueBox.classList.add("hidden"); }
+
+        document.getElementById("emom-box").classList.toggle("hidden", !(st.type === "emom" && !state.emomRest));
+        document.getElementById("next-name").textContent = next ? next.name : "Fine sessione!";
+        document.getElementById("next-dur").textContent = next ? fmt(next.dur) : "00:00";
+
+        const tot = state.steps.reduce(function (a, x) { return a + x.dur; }, 0);
+        let remTot = state.rem;
+        for (let i = state.stepIdx + 1; i < state.steps.length; i++) remTot += state.steps[i].dur;
+        document.getElementById("morning-total-badge").textContent = fmt(tot);
+        document.getElementById("step-counter").textContent = "Fase " + (state.stepIdx + 1) + " / " + state.steps.length;
+        document.getElementById("total-remaining").textContent = fmt(remTot);
+        document.getElementById("total-bar").style.width = (tot > 0 ? ((tot - remTot) / tot) * 100 : 0).toFixed(1) + "%";
+
+        document.getElementById("play-icon").textContent = state.running ? "⏸" : "▶";
+        document.getElementById("play-text").textContent = state.running ? "PAUSA" : "AVVIA";
+        document.getElementById("btn-play").className = "flex-1 sm:flex-none sm:min-w-[180px] px-6 py-3.5 rounded-2xl font-black text-base shadow-lg flex items-center justify-center gap-2 " + (state.running ? "bg-amber-400 text-slate-950" : "bg-emerald-500 text-slate-950");
+      }
+
+      function renderTimeline() {
+        document.getElementById("timeline-list").innerHTML = state.steps.map(function (st, i) {
+          const act = i === state.stepIdx;
+          return "<div class='flex items-center gap-1.5'>" +
+            "<button type='button' data-action='jump-step' data-i='" + i + "' class='flex-1 min-w-0 px-3 py-2 rounded-xl text-left border flex items-center justify-between gap-2 " + (act ? "bg-slate-800 border-emerald-500/60 text-white" : "bg-slate-950/70 border-slate-800 text-slate-300") + "'>" +
+              "<span class='text-xs font-bold truncate'>" + st.name + "</span>" +
+              "<span class='text-[11px] font-bold tabular-nums text-slate-400 shrink-0'>" + fmt(st.dur) + "</span></button>" +
+            (st.exId ? "<button type='button' data-action='open-ex-modal' data-id='" + st.exId + "' class='w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 text-xs'>ℹ️</button>" : "") +
+          "</div>";
+        }).join("");
+      }
+
+      function renderGuide() {
+        const cats = ["Tutti", "Scheda attiva", "Gambe", "Parte Alta & Core", "Mobilità"];
+        document.getElementById("guide-filters").innerHTML = cats.map(function (c) {
+          return "<button type='button' data-action='set-guide-filter' data-c='" + c + "' class='px-3 py-1 rounded-xl text-xs font-bold border " + (state.guideFilter === c ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-950 text-slate-300 border-slate-800") + "'>" + c + "</button>";
+        }).join("");
+        const q = (document.getElementById("guide-search").value || "").trim().toLowerCase();
+        const list = EX_LIST.filter(function (ex) {
+          const okC = state.guideFilter === "Tutti" || (state.guideFilter === "Scheda attiva" ? ex.presets.indexOf(state.morningId) !== -1 : ex.cat === state.guideFilter);
+          const okQ = !q || ex.name.toLowerCase().indexOf(q) !== -1 || ex.muscles.toLowerCase().indexOf(q) !== -1;
+          return okC && okQ;
+        });
+        document.getElementById("guide-grid").innerHTML = list.map(function (ex) {
+          return "<article data-action='open-ex-modal' data-id='" + ex.id + "' class='cursor-pointer bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-2xl p-4 space-y-2'>" +
+            "<div class='flex items-start justify-between gap-2'><div><span class='text-[10px] font-extrabold uppercase text-cyan-300'>" + ex.cat + "</span><h3 class='text-sm font-extrabold text-white'>" + ex.name + "</h3><p class='text-[11px] text-slate-400'>" + ex.muscles + "</p></div>" + svgPose(ex.pose) + "</div>" +
+            "<p class='text-xs text-slate-300'>" + ex.cue + "</p>" +
+            "<p class='text-[11px] text-emerald-300 font-semibold'>✅ " + ex.variant + "</p></article>";
+        }).join("");
+      }
+
+      function renderDiet() {
+        const c = { lc: 0, pesce: 0, carne_bianca: 0, uova: 0, formaggio: 0, legumi: 0, carne_rossa: 0, libero: 0 };
+        state.weekPlan.forEach(function (d) {
+          if (d.dinner.lc) c.lc++;
+          if (d.dinner.free) c.libero++;
+          if (d.lunch.prot && c[d.lunch.prot] !== undefined) c[d.lunch.prot]++;
+          if (d.dinner.prot && d.dinner.prot !== "libero" && c[d.dinner.prot] !== undefined) c[d.dinner.prot]++;
+        });
+        const pills = [
+          ["Low Carb", c.lc, "3"], ["Pesce", c.pesce, "3-4"], ["Carne bianca", c.carne_bianca, "~3"],
+          ["Uova", c.uova, "2"], ["Formaggio", c.formaggio, "1-2"], ["Legumi", c.legumi, "1-2"],
+          ["Carne rossa", c.carne_rossa, "max 1"], ["Libero", c.libero, "max 1"],
+        ];
+        document.getElementById("diet-freq-pills").innerHTML = pills.map(function (p) {
+          return "<span class='px-2.5 py-1 rounded-xl text-[11px] font-bold bg-cream border border-stone-200 text-stone-700'>" + p[0] + ": <strong>" + p[1] + "</strong> (" + p[2] + ")</span>";
+        }).join("");
+
+        document.getElementById("diet-day-tabs").innerHTML = DAY_NAMES.map(function (n, i) {
+          const act = state.dietView === "day" && state.dietDay === i;
+          return "<button type='button' data-action='pick-diet-day' data-d='" + i + "' class='px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 " + (act ? "bg-sage text-white border-sage" : "bg-white text-stone-700 border-stone-200") + "'>" + n.slice(0, 3) + "</button>";
+        }).join("");
+        const isDayView = state.dietView === "day";
+        document.getElementById("btn-diet-day").className = "px-3 py-1 rounded-lg text-xs font-bold " + (isDayView ? "bg-sage text-white" : "text-stone-600");
+        document.getElementById("btn-diet-all").className = "px-3 py-1 rounded-lg text-xs font-bold " + (!isDayView ? "bg-sage text-white" : "text-stone-600");
+
+        function dayCard(i) {
+          const p = state.weekPlan[i]; const m = state.portions; const meta = SCHEDULE_META[i];
+          const dBadge = p.dinner.free ? "<span class='px-2 py-0.5 rounded-full text-[10px] font-bold bg-freemeal-light text-freemeal'>PASTO LIBERO</span>" : p.dinner.lc ? "<span class='px-2 py-0.5 rounded-full text-[10px] font-bold bg-lowcarb-light text-lowcarb'>LOW CARB</span>" : "<span class='px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800'>CON CARBO</span>";
+          function row(slot, lbl, meal) {
+            const isObj = typeof meal === "object";
+            const title = isObj ? scaleText(meal.title, m) : scaleText(meal, m);
+            const desc = isObj ? scaleText(meal.desc, m) : "";
+            return "<div class='rounded-2xl bg-cream border border-stone-200 p-3 flex items-start justify-between gap-2'>" +
+              "<div class='min-w-0'><span class='text-[10px] font-extrabold uppercase text-stone-400'>" + lbl + "</span><p class='text-sm font-bold text-stone-900'>" + title + "</p>" + (desc ? "<p class='text-xs text-stone-600'>" + desc + "</p>" : "") + "</div>" +
+              "<div class='flex gap-1 shrink-0'>" + (isObj && meal.recId ? "<button type='button' data-action='open-rec' data-id='" + meal.recId + "' class='px-2 py-1 rounded-lg bg-sage-light text-sage text-xs font-bold'>📖</button>" : "") +
+              "<button type='button' data-action='open-swap' data-d='" + i + "' data-slot='" + slot + "' class='px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs font-bold'>Cambia</button></div></div>";
+          }
+          return "<article class='bg-white text-stone-900 rounded-3xl border border-stone-200 p-4 space-y-2.5'>" +
+            "<div class='flex flex-wrap items-center justify-between gap-2'><div class='flex items-center gap-2'><h3 class='text-base font-extrabold'>" + DAY_NAMES[i] + "</h3>" + dBadge + "</div>" +
+            "<div class='flex gap-1.5 text-[11px] font-bold'><span class='px-2 py-0.5 rounded-lg bg-sage-light text-sage'>☀️ " + meta.mLbl + "</span>" + (meta.run ? "<span class='px-2 py-0.5 rounded-lg bg-terracotta-light text-terracotta'>" + meta.runLbl + "</span>" : "") + "</div></div>" +
+            row("breakfast", "☀️ Colazione", p.breakfast) + row("snack", "🍏 Spuntino", p.snack) + row("lunch", "🍽️ Pranzo", p.lunch) + row("dinner", "🌙 Cena", p.dinner) + "</article>";
+        }
+        document.getElementById("diet-days-content").innerHTML = state.dietView === "day" ? dayCard(state.dietDay) : DAY_NAMES.map(function (_, i) { return dayCard(i); }).join("");
+      }
+
+      function buildShoppingData() {
+        const map = {};
+        state.weekPlan.forEach(function (d) {
+          ["breakfast", "lunch", "dinner"].forEach(function (s) {
+            (d[s] && d[s].items || []).forEach(function (it) {
+              const k = it.d + "|" + it.n;
+              if (!map[k]) map[k] = { k: k, name: it.n, dept: it.d, unit: it.u, qty: 0 };
+              map[k].qty += it.q * state.portions;
+            });
+          });
+        });
+        state.shopManual.forEach(function (m, i) {
+          const k = m.id ? ("man_" + m.id) : ("man_" + i);
+          map[k] = { k: k, name: m.name, dept: m.dept, unit: "", qty: 0, manIdx: i };
+        });
+        const depts = ["Ortofrutta", "Pesce & Carne", "Latticini senza lattosio & Uova", "Cereali, Pane & Legumi", "Dispensa, Frutta Secca & Semi"];
+        const byDept = {};
+        depts.forEach(function (dept) {
+          byDept[dept] = Object.keys(map).map(function (k) { return map[k]; }).filter(function (x) { return x.dept === dept; });
+        });
+        return { depts: depts, byDept: byDept };
+      }
+
+      function renderRecipesTab() {
+        const sub = state.rsSub;
+        document.getElementById("btn-rs-recipes").className = "py-2 rounded-xl text-xs font-extrabold " + (sub === "recipes" ? "bg-emerald-500 text-slate-950" : "text-slate-300");
+        document.getElementById("btn-rs-builder").className = "py-2 rounded-xl text-xs font-extrabold " + (sub === "builder" ? "bg-emerald-500 text-slate-950" : "text-slate-300");
+        document.getElementById("btn-rs-shopping").className = "py-2 rounded-xl text-xs font-extrabold " + (sub === "shopping" ? "bg-emerald-500 text-slate-950" : "text-slate-300");
+        document.getElementById("rs-panel-recipes").classList.toggle("hidden", sub !== "recipes");
+        document.getElementById("rs-panel-builder").classList.toggle("hidden", sub !== "builder");
+        document.getElementById("rs-panel-shopping").classList.toggle("hidden", sub !== "shopping");
+
+        const cats = [["all","Tutte"],["colazione","Colazioni"],["pranzo","Pranzi"],["cena_carbo","Cena Carbo"],["cena_lowcarb","Low Carb"]];
+        document.getElementById("recipe-cat-filters").innerHTML = cats.map(function (c) {
+          return "<button type='button' data-action='set-rec-cat' data-v='" + c[0] + "' class='px-2.5 py-1 rounded-xl text-xs font-bold border " + (state.recCat === c[0] ? "bg-sage text-white border-sage" : "bg-cream text-stone-700 border-stone-200") + "'>" + c[1] + "</button>";
+        }).join("");
+        const recProts = [["all","Tutte"],["pesce","Pesce"],["carne_bianca","Carne bianca"],["uova","Uova"],["formaggio","Formaggio"],["legumi","Legumi"]];
+        document.getElementById("recipe-prot-filters").innerHTML = recProts.map(function (p) {
+          return "<button type='button' data-action='set-rec-prot' data-v='" + p[0] + "' class='px-2.5 py-1 rounded-xl text-xs font-bold border " + (state.recProt === p[0] ? "bg-terracotta text-white border-terracotta" : "bg-cream text-stone-700 border-stone-200") + "'>" + p[1] + "</button>";
+        }).join("");
+
+        const q = (document.getElementById("recipe-search").value || "").trim().toLowerCase();
+        const list = RECIPES.filter(function (r) {
+          const hay = (r.title + " " + r.ing.join(" ")).toLowerCase();
+          return (state.recCat === "all" || r.cat === state.recCat) && (state.recProt === "all" || r.prot === state.recProt) && (!q || hay.indexOf(q) !== -1);
+        });
+        document.getElementById("recipes-grid").innerHTML = list.map(function (r) {
+          return "<article class='bg-white text-stone-900 rounded-2xl border border-stone-200 p-4 flex flex-col justify-between gap-2.5'>" +
+            "<div><div class='flex justify-between text-[10px] font-bold text-stone-400'><span>" + (r.lc ? "LOW CARB" : r.cat.toUpperCase()) + "</span><span>⏱ " + r.time + "</span></div>" +
+            "<h4 class='text-sm font-extrabold mt-1'>" + r.title + "</h4><p class='text-xs text-stone-500 mt-1'>" + scaleText(r.ing.slice(0, 3).join(" · "), state.portions) + "</p></div>" +
+            "<button type='button' data-action='open-rec' data-id='" + r.id + "' class='w-full py-2 rounded-xl bg-sage text-white text-xs font-bold'>📖 Apri &amp; Inserisci</button></article>";
+        }).join("");
+
+        const bTypes = [["lunch","Pranzo"],["dinner_carbo","Cena Carbo"],["dinner_lowcarb","Cena Low Carb"]];
+        document.getElementById("builder-type-tabs").innerHTML = bTypes.map(function (t) {
+          return "<button type='button' data-action='set-b-type' data-v='" + t[0] + "' class='px-3 py-1.5 rounded-xl text-xs font-bold border " + (state.builder.type === t[0] ? "bg-sage text-white border-sage" : "bg-cream text-stone-700 border-stone-200") + "'>" + t[1] + "</button>";
+        }).join("");
+        const carbs = state.builder.type === "dinner_lowcarb" ? [] : BUILDER_CARBS;
+        const prots = BUILDER_PROTS;
+        const selProt = prots[state.builder.prot] || prots[0];
+        const selCarb = carbs.length ? (carbs[state.builder.carb] || carbs[0]) : null;
+        let bHtml = "";
+        if (carbs.length) bHtml += "<div class='flex flex-wrap gap-1.5'>" + carbs.map(function (c, i) { return "<button type='button' data-action='set-b-carb' data-i='" + i + "' class='px-2.5 py-1.5 rounded-xl text-xs font-bold border " + (state.builder.carb === i ? "bg-terracotta text-white border-terracotta" : "bg-cream border-stone-200") + "'>" + scaleText(c.label, state.portions) + "</button>"; }).join("") + "</div>";
+        bHtml += "<div class='flex flex-wrap gap-1.5'>" + prots.map(function (p, i) { return "<button type='button' data-action='set-b-prot' data-i='" + i + "' class='px-2.5 py-1.5 rounded-xl text-xs font-bold border " + (state.builder.prot === i ? "bg-sage text-white border-sage" : "bg-cream border-stone-200") + "'>" + scaleText(p.label, state.portions) + "</button>"; }).join("") + "</div>";
+        document.getElementById("builder-options").innerHTML = bHtml;
+        document.getElementById("builder-badge").textContent = bTypes.find(function (x) { return x[0] === state.builder.type; })[1];
+        document.getElementById("builder-summary").innerHTML = selProt.prot === "libero"
+          ? "<p class='text-freemeal font-extrabold'>✨ PASTO LIBERO</p><p class='text-xs text-stone-500'>Max 1x/settimana</p>"
+          : ((selCarb ? "<p><strong>Carbo:</strong> " + scaleText(selCarb.label, state.portions) + "</p>" : "<p class='text-lowcarb font-bold'>Senza carboidrati</p>") +
+            "<p><strong>Proteina:</strong> " + scaleText(selProt.label, state.portions) + "</p><p class='text-xs text-stone-500'>+ Verdure e olio EVO</p>");
+
+        const shopData = buildShoppingData();
+        document.getElementById("shopping-grid").innerHTML = shopData.depts.map(function (dept) {
+          const rows = shopData.byDept[dept] || [];
+          return "<div class='bg-white text-stone-900 rounded-2xl border border-stone-200 p-4'><h4 class='text-sm font-extrabold mb-2'>" + dept + "</h4>" +
+            (rows.length ? "<ul class='space-y-1.5 text-xs sm:text-sm'>" + rows.map(function (r) {
+              const chk = Boolean(state.shopChecked[r.k]);
+              return "<li class='flex items-center justify-between gap-2'><label class='flex items-center gap-2 cursor-pointer " + (chk ? "line-through text-stone-400" : "") + "'><input type='checkbox' data-shop='" + escapeHtml(r.k) + "' " + (chk ? "checked" : "") + " class='w-4 h-4 accent-sage' /><span>" + escapeHtml(r.name) + "</span></label>" +
+                (r.qty > 0 ? "<span class='text-xs font-bold text-stone-500'>" + (Number.isInteger(r.qty) ? r.qty : r.qty.toFixed(1).replace(".", ",")) + " " + r.unit + "</span>" : (r.manIdx !== undefined ? "<button type='button' data-action='del-man' data-i='" + r.manIdx + "' class='text-terracotta font-bold'>✕</button>" : "")) + "</li>";
+            }).join("") + "</ul>" : "<p class='text-xs text-stone-400'>—</p>") + "</div>";
+        }).join("");
+      }
+
+      function renderChecklists() {
+        const wDone = Object.values(state.weekChk).filter(Boolean).length;
+        document.getElementById("week-chk-counter").textContent = wDone + " / " + WEEK_CHK_ITEMS.length;
+        document.getElementById("week-checklist-list").innerHTML = WEEK_CHK_ITEMS.map(function (lbl, i) {
+          const chk = Boolean(state.weekChk[i]);
+          return "<label class='flex items-center gap-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 cursor-pointer'><input type='checkbox' data-wchk='" + i + "' " + (chk ? "checked" : "") + " class='w-4 h-4 accent-emerald-500' /><span class='text-xs sm:text-sm font-bold " + (chk ? "line-through text-slate-500" : "text-slate-100") + "'>" + lbl + "</span></label>";
+        }).join("");
+
+        const rDone = RUN_CHK_ITEMS.filter(function (x) { return state.runChk[x.id]; }).length;
+        document.getElementById("runs-chk-counter").textContent = rDone + " / 8";
+        document.getElementById("runs-checklist-list").innerHTML = RUN_CHK_ITEMS.map(function (x) {
+          const chk = Boolean(state.runChk[x.id]);
+          return "<label class='flex items-center gap-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 cursor-pointer'><input type='checkbox' data-rchk='" + x.id + "' " + (chk ? "checked" : "") + " class='w-4 h-4 accent-orange-500' /><span class='text-xs sm:text-sm font-bold " + (chk ? "line-through text-slate-500" : "text-slate-100") + "'>" + x.label + "</span></label>";
+        }).join("");
+      }
+
+      function switchNav(nav) {
+        if (nav !== "timer") pauseTimer();
+        state.nav = nav;
+        document.querySelectorAll(".app-view").forEach(function (v) { v.classList.add("hidden"); });
+        const target = document.getElementById("view-" + nav);
+        if (target) target.classList.remove("hidden");
+        document.querySelectorAll(".nav-btn").forEach(function (b) {
+          const act = b.dataset.nav === nav;
+          b.className = "nav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-bold " + (act ? "text-emerald-400 bg-slate-900" : "text-slate-400");
+        });
+        if (nav === "guide") renderGuide();
+        if (nav === "diet") renderDiet();
+        if (nav === "recipes") renderRecipesTab();
+        if (nav === "checklist") renderChecklists();
+      }
+
+      function openExModal(id) {
+        const ex = EX_DB[id]; if (!ex) return;
+        state.modalExId = id;
+        if (state.running) { pauseTimer(); state.pausedByModal = true; } else state.pausedByModal = false;
+        document.getElementById("ex-paused-banner").classList.toggle("hidden", !state.pausedByModal);
+        document.getElementById("btn-ex-resume").classList.toggle("hidden", !state.pausedByModal);
+        document.getElementById("ex-modal-title").textContent = ex.name;
+        document.getElementById("ex-modal-muscles").textContent = ex.muscles;
+        document.getElementById("ex-modal-svg").innerHTML = svgPose(ex.pose);
+        document.getElementById("ex-modal-cue").textContent = "💡 " + ex.cue;
+        document.getElementById("ex-modal-steps").innerHTML = ex.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("");
+        document.getElementById("ex-modal-breath").textContent = ex.breath;
+        document.getElementById("ex-modal-mistake").textContent = ex.mistake;
+        document.getElementById("ex-modal-variant").textContent = ex.variant;
+        const m = document.getElementById("ex-modal"); m.classList.remove("hidden"); m.classList.add("flex");
+      }
+
+      function openRecModal(id) {
+        const r = RECIPES.find(function (x) { return x.id === id; }); if (!r) return;
+        state.modalRecId = id;
+        document.getElementById("rec-modal-title").textContent = r.title;
+        document.getElementById("rec-modal-ing").innerHTML = r.ing.map(function (i) { return "<li>• " + scaleText(i, state.portions) + "</li>"; }).join("");
+        document.getElementById("rec-modal-steps").innerHTML = r.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("");
+        document.getElementById("rec-assign-day").value = String(state.dietDay);
+        document.getElementById("rec-assign-slot").value = r.cat === "colazione" ? "breakfast" : r.cat === "pranzo" ? "lunch" : "dinner";
+        const m = document.getElementById("rec-modal"); m.classList.remove("hidden"); m.classList.add("flex");
+      }
+
+      function openSwapModal(d, slot) {
+        state.swapCtx = { d: d, slot: slot };
+        const slotNames = { breakfast: "Colazione", snack: "Spuntino", lunch: "Pranzo", dinner: "Cena" };
+        document.getElementById("swap-modal-title").textContent = "Cambia " + (slotNames[slot] || slot) + " · " + DAY_NAMES[d];
+        const opts = slot === "breakfast" ? BREAKFASTS.map(function (b, i) { return "<button type='button' data-action='apply-swap' data-kind='bf' data-v='" + i + "' class='w-full text-left p-3 rounded-xl border border-stone-200 text-xs font-bold'>" + b.title + "</button>"; }) :
+          slot === "snack" ? ["1 frutto + 10 nocciole", "Yogurt greco + 8 mandorle", "20 g fondente ≥80%", "2 Wasa + 30 g Parmigiano", "Pre-corsa: banana"].map(function (s) { return "<button type='button' data-action='apply-swap' data-kind='sn' data-v='" + encodeURIComponent(s) + "' class='w-full text-left p-3 rounded-xl border border-stone-200 text-xs font-bold'>" + s + "</button>"; }) :
+          RECIPES.filter(function (r) { return slot === "lunch" ? r.cat === "pranzo" : (r.cat === "cena_carbo" || r.cat === "cena_lowcarb"); }).map(function (r) { return "<button type='button' data-action='apply-swap' data-kind='rec' data-v='" + r.id + "' class='w-full text-left p-3 rounded-xl border border-stone-200 text-xs font-bold'>" + r.title + (r.lc ? " (Low Carb)" : "") + "</button>"; });
+        document.getElementById("swap-modal-list").innerHTML = opts.join("") + (slot === "dinner" ? "<button type='button' data-action='apply-swap' data-kind='free' data-v='0' class='w-full text-left p-3 rounded-xl bg-freemeal-light text-freemeal text-xs font-extrabold'>✨ PASTO LIBERO</button>" : "");
+        const m = document.getElementById("swap-modal"); m.classList.remove("hidden"); m.classList.add("flex");
+      }
+
+      /* -------------------- 8. EVENT DELEGATION SICURA -------------------- */
+      function handleClick(e) {
+        const el = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+        if (!el) return;
+        const a = el.dataset.action;
+
+        el.classList.remove("tap-pulse");
+        void el.offsetWidth;
+        el.classList.add("tap-pulse");
+
+        switch (a) {
+          case "switch-nav":
+            switchNav(el.dataset.nav);
+            setStatus("Tab " + el.dataset.nav);
+            break;
+          case "toggle-calendar":
+            document.getElementById("calendar-panel").classList.toggle("hidden");
+            setStatus("Calendario settimanale");
+            break;
+          case "toggle-safari-guide":
+            document.getElementById("safari-guide-panel").classList.toggle("hidden");
+            setStatus("Guida Safari");
+            break;
+          case "toggle-fullscreen":
+            {
+              const doc = document;
+              const root = doc.documentElement;
+              if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+                const req = root.requestFullscreen || root.webkitRequestFullscreen;
+                if (req) {
+                  Promise.resolve(req.call(root)).then(function () { setStatus("Schermo intero ON"); }).catch(function () { setStatus("Full non supportato qui"); });
+                } else {
+                  setStatus("Full non supportato qui");
+                }
+              } else {
+                const ext = doc.exitFullscreen || doc.webkitExitFullscreen;
+                if (ext) Promise.resolve(ext.call(doc)).catch(function () {});
+                setStatus("Schermo intero OFF");
+              }
+            }
+            break;
+          case "set-portions":
+            state.portions = Number(el.dataset.val) === 2 ? 2 : 1;
+            saveAll(); updateHeaderUI(); renderDiet(); renderRecipesTab();
+            setStatus("Porzioni " + state.portions + "x");
+            break;
+          case "toggle-sound":
+            state.sound = !state.sound; saveAll(); updateHeaderUI();
+            if (state.sound) beep(660, 0.1, "sine", 0);
+            setStatus(state.sound ? "Suoni ON" : "Suoni OFF");
+            break;
+          case "toggle-voice":
+            state.voice = !state.voice; saveAll(); updateHeaderUI();
+            if (state.voice) speak("Coach vocale attivo", true);
+            setStatus(state.voice ? "Voce ON" : "Voce OFF");
+            break;
+          case "set-coach-style":
+            state.coachStyle = el.dataset.style; saveAll(); updateHeaderUI();
+            setStatus("Coach " + state.coachStyle);
+            break;
+          case "toggle-music-mix":
+            state.musicMix = !state.musicMix;
+            if (state.musicMix && state.running) startMusicKeepAlive();
+            else if (!state.musicMix) stopMusicKeepAlive();
+            saveAll(); updateHeaderUI();
+            setStatus(state.musicMix ? "Mix Spotify ON" : "Mix Spotify OFF");
+            break;
+          case "test-voice":
+            getCtx(); beep(880, 0.14, "triangle", 0);
+            speak("Coach vocale pronto per l'allenamento e la corsa!", true);
+            setStatus("Test voce inviato");
+            break;
+          case "toggle-wakelock":
+            state.wakeEnabled = !state.wakeEnabled;
+            if (state.wakeEnabled && state.running) reqWake(); else if (!state.wakeEnabled) relWake();
+            saveAll(); updateWakeUI();
+            setStatus(state.wakeEnabled ? "Schermo attivo ON" : "Schermo attivo OFF");
+            break;
+          case "set-timer-mode":
+            state.timerMode = el.dataset.mode;
+            if (!state.voice && state.timerMode === "running") { state.voice = true; saveAll(); updateHeaderUI(); }
+            rebuildTimer();
+            setStatus("Modalità " + state.timerMode);
+            break;
+          case "pick-morning":
+            state.morningId = el.dataset.id; rebuildTimer();
+            setStatus("Preset " + el.dataset.id);
+            break;
+          case "cal-morning":
+            switchNav("timer"); state.timerMode = "morning"; state.morningId = el.dataset.id; rebuildTimer();
+            document.getElementById("calendar-panel").classList.add("hidden");
+            setStatus("Caricato " + el.dataset.id);
+            break;
+          case "cal-run":
+            switchNav("timer"); state.timerMode = "running"; state.runId = "w" + state.runWeek + "_" + el.dataset.run; rebuildTimer();
+            document.getElementById("calendar-panel").classList.add("hidden");
+            setStatus("Caricata corsa " + el.dataset.run);
+            break;
+          case "pick-run-week":
+            state.runWeek = Number(el.dataset.w) || 1; state.runId = "w" + state.runWeek + "_tue"; rebuildTimer();
+            setStatus("Corsa Settimana " + state.runWeek);
+            break;
+          case "pick-run":
+            state.runId = el.dataset.id; state.runWeek = RUN_SESSIONS[el.dataset.id] ? RUN_SESSIONS[el.dataset.id].w : 1; rebuildTimer();
+            setStatus("Uscita " + el.dataset.id);
+            break;
+          case "toggle-play":
+            if (state.running) { pauseTimer(); setStatus("Timer in pausa"); }
+            else { startTimer(); setStatus("Timer avviato"); }
+            break;
+          case "reset-timer":
+            rebuildTimer(); setStatus("Timer resettato");
+            break;
+          case "prev-step":
+            if (state.stepIdx > 0) { state.stepIdx--; state.emomRest = false; state.rem = state.steps[state.stepIdx].dur; updateTimerUI(); renderTimeline(); }
+            setStatus("Fase precedente");
+            break;
+          case "next-step":
+            if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; state.emomRest = false; state.rem = state.steps[state.stepIdx].dur; updateTimerUI(); renderTimeline(); }
+            setStatus("Fase successiva");
+            break;
+          case "adjust-time":
+            state.rem = Math.max(1, state.rem + Number(el.dataset.delta || 0)); updateTimerUI();
+            setStatus("Tempo " + (Number(el.dataset.delta) > 0 ? "+10s" : "-10s"));
+            break;
+          case "emom-done":
+            state.emomRest = true; beep(440, 0.15, "sine", 0); updateTimerUI();
+            setStatus("Recupero EMOM");
+            break;
+          case "jump-step":
+            state.stepIdx = Number(el.dataset.i) || 0; state.emomRest = false; state.rem = state.steps[state.stepIdx].dur; updateTimerUI(); renderTimeline();
+            setStatus("Salto fase " + (state.stepIdx + 1));
+            break;
+          case "go-guide-active":
+            state.guideFilter = "Scheda attiva"; switchNav("guide");
+            setStatus("Guida scheda attiva");
+            break;
+          case "set-guide-filter":
+            state.guideFilter = el.dataset.c; renderGuide();
+            setStatus("Filtro: " + el.dataset.c);
+            break;
+          case "open-ex-modal":
+            if (el.dataset.id) { openExModal(el.dataset.id); setStatus("Scheda " + el.dataset.id); }
+            break;
+          case "close-ex-modal":
+            stopSpeak();
+            { const r = el.dataset.resume === "1" && state.pausedByModal; state.pausedByModal = false;
+              document.getElementById("ex-modal").classList.add("hidden"); document.getElementById("ex-modal").classList.remove("flex");
+              if (r) startTimer(); }
+            setStatus("Chiusa scheda esercizio");
+            break;
+          case "speak-ex-modal":
+            { const ex = EX_DB[state.modalExId]; if (ex) speak(ex.name + ". " + ex.cue + ". " + ex.variant, true); }
+            setStatus("Lettura esercizio");
+            break;
+          case "pick-diet-day":
+            state.dietDay = Number(el.dataset.d) || 0; state.dietView = "day"; renderDiet();
+            setStatus("Dieta " + DAY_NAMES[state.dietDay]);
+            break;
+          case "set-diet-view":
+            state.dietView = el.dataset.mode; renderDiet();
+            setStatus("Vista dieta: " + state.dietView);
+            break;
+          case "reset-diet":
+            state.weekPlan = defaultWeek(); saveAll(); renderDiet(); renderRecipesTab();
+            setStatus("Piano base ripristinato");
+            break;
+          case "open-rec":
+            openRecModal(el.dataset.id); setStatus("Ricetta aperta");
+            break;
+          case "close-rec-modal":
+            document.getElementById("rec-modal").classList.add("hidden"); document.getElementById("rec-modal").classList.remove("flex");
+            break;
+          case "assign-rec-modal":
+            { const d = Number(document.getElementById("rec-assign-day").value);
+              const s = document.getElementById("rec-assign-slot").value;
+              state.weekPlan[d][s] = recToSlot(state.modalRecId);
+              saveAll(); renderDiet(); renderRecipesTab();
+              document.getElementById("rec-modal").classList.add("hidden"); document.getElementById("rec-modal").classList.remove("flex");
+              setStatus("Inserita in " + DAY_NAMES[d]); }
+            break;
+          case "open-swap":
+            openSwapModal(Number(el.dataset.d) || 0, el.dataset.slot);
+            setStatus("Cambia pasto");
+            break;
+          case "close-swap-modal":
+            document.getElementById("swap-modal").classList.add("hidden"); document.getElementById("swap-modal").classList.remove("flex");
+            break;
+          case "apply-swap":
+            { const { d, slot } = state.swapCtx || { d: 0, slot: "lunch" };
+              if (el.dataset.kind === "bf") { const b = BREAKFASTS[Number(el.dataset.v)]; state.weekPlan[d][slot] = { title: b.title, desc: b.desc, items: b.items }; }
+              else if (el.dataset.kind === "sn") state.weekPlan[d][slot] = decodeURIComponent(el.dataset.v);
+              else if (el.dataset.kind === "rec") state.weekPlan[d][slot] = recToSlot(el.dataset.v);
+              else state.weekPlan[d][slot] = { title: "PASTO LIBERO", desc: "Max 1x/settimana", prot: "libero", lc: false, free: true, items: [] };
+              saveAll(); renderDiet(); renderRecipesTab();
+              document.getElementById("swap-modal").classList.add("hidden"); document.getElementById("swap-modal").classList.remove("flex");
+              setStatus("Pasto aggiornato"); }
+            break;
+          case "set-rs-sub":
+            state.rsSub = el.dataset.sub; renderRecipesTab();
+            setStatus("Sezione " + el.dataset.sub);
+            break;
+          case "set-rec-cat":
+            state.recCat = el.dataset.v; renderRecipesTab();
+            break;
+          case "set-rec-prot":
+            state.recProt = el.dataset.v; renderRecipesTab();
+            break;
+          case "set-b-type":
+            state.builder.type = el.dataset.v; renderRecipesTab();
+            break;
+          case "set-b-carb":
+            state.builder.carb = Number(el.dataset.i) || 0; renderRecipesTab();
+            break;
+          case "set-b-prot":
+            state.builder.prot = Number(el.dataset.i) || 0; renderRecipesTab();
+            break;
+          case "save-built-meal":
+            { const d = Number(document.getElementById("builder-target-day").value);
+              const slot = state.builder.type === "lunch" ? "lunch" : "dinner";
+              const isLc = state.builder.type === "dinner_lowcarb";
+              const selProt = BUILDER_PROTS[state.builder.prot] || BUILDER_PROTS[0];
+              const selCarb = isLc ? null : (BUILDER_CARBS[state.builder.carb] || BUILDER_CARBS[0]);
+              if (selProt.prot === "libero") {
+                state.weekPlan[d][slot] = { title: "PASTO LIBERO", desc: "Max 1x/settimana", prot: "libero", lc: false, free: true, items: [] };
+              } else {
+                const items = [];
+                if (selCarb && selCarb.item) items.push(Object.assign({}, selCarb.item));
+                if (selProt.item) items.push(Object.assign({}, selProt.item));
+                items.push({ n: "Verdure miste", q: 200, u: "g", d: "Ortofrutta" });
+                const title = selCarb ? (selCarb.short + " + " + selProt.short) : (selProt.short + " (Low Carb)");
+                const descParts = [];
+                if (selCarb) descParts.push(selCarb.label);
+                descParts.push(selProt.label);
+                descParts.push("200 g verdure + olio EVO");
+                state.weekPlan[d][slot] = { title: title, desc: descParts.join(" · "), prot: selProt.prot, lc: isLc, free: false, items: items };
+              }
+              saveAll(); renderDiet(); renderRecipesTab();
+              setStatus("Salvato in " + DAY_NAMES[d]); }
+            break;
+          case "copy-shopping":
+            { const shopData = buildShoppingData();
+              const lines = ["🛒 *Lista Spesa (" + state.portions + "x)*"];
+              let anyUnchecked = false;
+              shopData.depts.forEach(function (dept) {
+                const rows = (shopData.byDept[dept] || []).filter(function (r) { return !state.shopChecked[r.k]; });
+                if (rows.length) {
+                  anyUnchecked = true;
+                  lines.push("", "*" + dept + "*");
+                  rows.forEach(function (r) {
+                    const q = r.qty > 0 ? (" — " + (Number.isInteger(r.qty) ? r.qty : r.qty.toFixed(1).replace(".", ",")) + " " + r.unit) : "";
+                    lines.push("• " + r.name + q);
+                  });
+                }
+              });
+              if (!anyUnchecked) {
+                shopData.depts.forEach(function (dept) {
+                  const rows = shopData.byDept[dept] || [];
+                  if (rows.length) {
+                    lines.push("", "*" + dept + "*");
+                    rows.forEach(function (r) {
+                      const q = r.qty > 0 ? (" — " + (Number.isInteger(r.qty) ? r.qty : r.qty.toFixed(1).replace(".", ",")) + " " + r.unit) : "";
+                      lines.push("• " + r.name + q);
+                    });
+                  }
+                });
+              }
+              const payload = lines.join("\n");
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(payload).then(function () { setStatus("Lista spesa copiata"); }).catch(function () {
+                  const ta = document.createElement("textarea"); ta.value = payload; ta.style.position = "fixed"; ta.style.opacity = "0";
+                  document.body.appendChild(ta); ta.select();
+                  try { document.execCommand("copy"); setStatus("Lista spesa copiata"); } catch (err) { setStatus("Copia manuale richiesta"); }
+                  document.body.removeChild(ta);
+                });
+              } else {
+                const ta = document.createElement("textarea"); ta.value = payload; ta.style.position = "fixed"; ta.style.opacity = "0";
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand("copy"); setStatus("Lista spesa copiata"); }
+                catch (err) { setStatus("Copia manuale richiesta"); }
+                document.body.removeChild(ta);
+              } }
+            break;
+          case "clear-shopping":
+            state.shopChecked = {}; saveAll(); renderRecipesTab();
+            setStatus("Spunte azzerate");
+            break;
+          case "del-man":
+            { const idx = Number(el.dataset.i);
+              const removed = state.shopManual[idx];
+              if (removed) {
+                const rk = removed.id ? ("man_" + removed.id) : ("man_" + idx);
+                delete state.shopChecked[rk];
+              }
+              state.shopManual.splice(idx, 1); saveAll(); renderRecipesTab();
+              setStatus("Voce rimossa"); }
+            break;
+        }
+      }
+
+      function init() {
+        try {
+          loadAll();
+          document.getElementById("chk-full-morning").checked = state.fullMorning;
+          document.getElementById("chk-run-gradual").checked = state.runGradual;
+          document.getElementById("chk-run-extra").checked = state.runExtra;
+          updateHeaderUI();
+          rebuildTimer();
+          renderDiet();
+          renderRecipesTab();
+          renderChecklists();
+          setStatus("inizializzato");
+
+          document.addEventListener("click", handleClick);
+
+          document.addEventListener("change", function (e) {
+            const t = e.target;
+            if (!t) return;
+            if (t.id === "chk-full-morning") { state.fullMorning = t.checked; rebuildTimer(); setStatus("40' completi: " + (t.checked ? "ON" : "OFF")); }
+            else if (t.id === "chk-run-gradual") { state.runGradual = t.checked; rebuildTimer(); setStatus("Variante graduale: " + (t.checked ? "ON" : "OFF")); }
+            else if (t.id === "chk-run-extra") { state.runExtra = t.checked; rebuildTimer(); setStatus("Avvio/Stretch: " + (t.checked ? "ON" : "OFF")); }
+            else if (t.dataset.shop) { state.shopChecked[t.dataset.shop] = t.checked; saveAll(); renderRecipesTab(); setStatus("Spesa aggiornata"); }
+            else if (t.dataset.wchk !== undefined) { state.weekChk[t.dataset.wchk] = t.checked; saveAll(); renderChecklists(); setStatus("Checklist aggiornata"); }
+            else if (t.dataset.rchk !== undefined) { state.runChk[t.dataset.rchk] = t.checked; saveAll(); renderChecklists(); setStatus("Corsa aggiornata"); }
+          });
+
+          document.getElementById("guide-search").addEventListener("input", renderGuide);
+          document.getElementById("recipe-search").addEventListener("input", renderRecipesTab);
+          document.getElementById("manual-shop-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const inp = document.getElementById("manual-shop-name");
+            const dept = document.getElementById("manual-shop-dept").value;
+            if (!inp.value.trim()) return;
+            state.shopManual.push({ id: String(Date.now()) + "_" + Math.floor(Math.random() * 1000), name: inp.value.trim(), dept: dept });
+            inp.value = ""; saveAll(); renderRecipesTab(); setStatus("Voce aggiunta");
+          });
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible" && state.running && state.wakeEnabled) reqWake();
+          });
+        } catch (err) {
+          console.error(err);
+          setStatus("Errore init: " + (err && err.message ? err.message : "unknown"));
+        }
+      }
+
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
